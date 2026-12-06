@@ -32,11 +32,17 @@ tokio = { version = "1", features = ["time"] }
 ashpd = { version = "0.13", features = ["screenshot", "global_shortcuts"] }
 futures-util = "0.3"
 url = "2"
+# X11 では, 操作中のウィンドウを直接撮る.
+x11rb = "0.13"
+image = { version = "0.25", default-features = false, features = ["png"] }
 
 # Windows: 標準の選ぶ画面が無いので, ウィンドウの一覧を取って, 選んだものを撮る.
-# Windows と macOS: 撮影のキーを押したとき, 操作中のウィンドウを撮る.
+# Windows と macOS: 撮影のキーを押したとき, xcap で操作中のウィンドウを撮る.
 [target.'cfg(any(windows, target_os = "macos"))'.dependencies]
 xcap = "0.9"
+
+# Windows、macOS、Linux (X11): 撮影のキーを受ける.
+[target.'cfg(any(windows, target_os = "macos", target_os = "linux"))'.dependencies]
 tauri-plugin-global-shortcut = "2"
 
 [dev-dependencies]

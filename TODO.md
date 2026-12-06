@@ -44,7 +44,8 @@
 - [x] Windows と macOS: キーで、操作中のウィンドウを撮る (`tauri-plugin-global-shortcut`、`xcap`)
 - [x] Linux (GNOME 48 以降): GlobalShortcuts のポータルで、キーを受ける
 - [ ] Windows、macOS、GNOME 48 の実機での、キーの確認
-- [ ] Linux の X11 で、キーを使う
+- [x] Linux の X11: キーで、操作中のウィンドウを撮る (`x11rb`)
+- [ ] X11 のセッションでの、実機の確認
 
 ### Phase 5: 撮影の機能の拡張
 

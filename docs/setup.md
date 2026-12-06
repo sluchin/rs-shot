@@ -7,7 +7,7 @@ rs-shot (Tauri v2 + Rust + React + TypeScript) の、開発環境の構築手順
 - **OS**: Linux (Ubuntu / Debian 系。Wayland と X11)、macOS、Windows
 - **Node.js**: v22 以上 (npm)
 - **Rust**: stable (rustup)
-- **Linux だけ**: xdg-desktop-portal の実装 (`xdg-desktop-portal-gnome` など)。撮影の画面は、これが出します。撮影のキーは、GlobalShortcuts のポータルで受けるので、GNOME 48 以降が要ります。
+- **Linux だけ**: xdg-desktop-portal の実装 (`xdg-desktop-portal-gnome` など)。撮影の画面は、これが出します。Wayland の撮影のキーは、GlobalShortcuts のポータルで受けるので、GNOME 48 以降が要ります。X11 のキーと撮影は、追加のライブラリが要りません。
 - **macOS だけ**: 初回の撮影で、「画面収録」の許可が要ります。開発中は、`npm run tauri:dev` を起動したターミナルのアプリに、許可を与えます。
 
 ### Linux のシステムライブラリ
@@ -65,6 +65,8 @@ rs-shot/
 │   ├── src/macos.rs          macOS: screencapture の呼び出し
 │   ├── src/window_list.rs    Windows: ウィンドウの一覧と撮影 (xcap)
 │   ├── src/focused.rs        Windows と macOS: 操作中のウィンドウの撮影 (xcap)
+│   ├── src/x11.rs            Linux (X11): 操作中のウィンドウの撮影 (x11rb)
+│   ├── src/session.rs        Linux: X11 か Wayland かの判定
 │   ├── src/shortcut.rs       撮影のキーの登録と、キーを押したときの処理
 │   ├── src/hotkey.rs         キーの表記 (`Ctrl+Alt+S`) の解釈
 │   ├── src/config.rs         設定ファイル (`config.json`) の読み書き
@@ -87,8 +89,8 @@ rs-shot/
 | `capture_window()` | `native` の OS で、このアプリのウィンドウを隠して、OS の画面で撮るウィンドウを選ばせ、画像を保存する。保存したパスを返す (取り消したときは `null`) |
 | `list_windows()` | `list` の OS (Windows) で、撮れるウィンドウの一覧 (`id`、`title`、`appName`) を返す |
 | `capture_window_by_id(id)` | `list` の OS (Windows) で、指定したウィンドウを撮って、画像を保存する。保存したパスを返す |
-| `get_hotkey()` | 撮影のキーの状態 (`hotkey`、`systemManaged`) を返す。Linux では、キーをデスクトップが決める (`systemManaged` が真) |
-| `set_hotkey(hotkey)` | Windows と macOS で、撮影のキーを替えて、設定ファイルに保存する。登録した、正規の表記を返す (登録できないときは、もとのキーに戻して、エラーを返す) |
+| `get_hotkey()` | 撮影のキーの状態 (`hotkey`、`systemManaged`) を返す。Linux の Wayland では、キーをデスクトップが決める (`systemManaged` が真) |
+| `set_hotkey(hotkey)` | Windows、macOS、Linux の X11 で、撮影のキーを替えて、設定ファイルに保存する。登録した、正規の表記を返す (登録できないときは、もとのキーに戻して、エラーを返す) |
 | `log_frontend_message(entries)` | フロントエンドのログを、バックエンドのログへ記録する |
 
 新しいコマンドを足すときは、`#[tauri::command]` の後に `#[specta::specta]` を付けて、`src-tauri/src/lib.rs` の `specta_builder` の `collect_commands!` に登録します。そのあと `npm run bindings:generate` で `src/bindings.ts` を作り直し、`src-tauri/build.rs` の `COMMANDS` と `src-tauri/capabilities/default.json` に足します。作り直しや足し忘れがあると、`cargo test` の `test_specta_builder_bindings_up_to_date` か `test_capabilities_allow_every_command` が失敗します。

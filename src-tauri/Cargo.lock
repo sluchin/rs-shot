@@ -3264,6 +3264,7 @@ dependencies = [
  "dirs",
  "env_logger",
  "futures-util",
+ "image",
  "log",
  "serde",
  "serde_json",
@@ -3276,6 +3277,7 @@ dependencies = [
  "tempfile",
  "tokio",
  "url",
+ "x11rb",
  "xcap",
 ]
 

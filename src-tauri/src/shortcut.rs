@@ -2,7 +2,8 @@
 //!
 //! | OS | キーを受ける方法 | 撮るウィンドウ |
 //! | :--- | :--- | :--- |
-//! | Windows, macOS | `tauri-plugin-global-shortcut` | `xcap` で取る, 操作中のウィンドウ |
+//! | Windows, macOS | `tauri-plugin-global-shortcut` | `xcap` で撮る, 操作中のウィンドウ |
+//! | Linux (X11) | `tauri-plugin-global-shortcut` | `x11rb` で撮る, 操作中のウィンドウ |
 //! | Linux (Wayland. GNOME 48 以降) | GlobalShortcuts のポータル | ポータルの選ぶ画面 |
 //!
 //! Wayland では, アプリが操作中のウィンドウを知れないので, キーを押すと, 選ぶ画面を出します.
@@ -63,43 +64,66 @@ fn announce(app: &AppHandle, result: Result<Option<String>, String>) {
     }
 }
 
-/// 撮影のキーを押したときの処理 (操作中のウィンドウを撮って, 保存して, 結果を知らせる).
+/// 操作中のウィンドウを撮って, PNG で `dest` に書きます.
+///
+/// # Arguments
+///
+/// * `dest` - 画像を書くパス.
+///
+/// # Returns
+///
+/// 失敗したら, [`Err`].
+fn capture_focused(dest: &std::path::Path) -> Result<(), String> {
+    #[cfg(any(windows, target_os = "macos"))]
+    return crate::focused::capture_focused(dest);
+    #[cfg(target_os = "linux")]
+    return crate::x11::capture_active_window(dest);
+}
+
+/// 撮影のキーを押したときの処理.
+///
+/// X11, Windows, macOS は, 操作中のウィンドウを撮って, 保存します. Wayland は, ポータルの選ぶ画面を出して撮ります.
+/// どちらも, 結果をフロントエンドへ知らせます.
 ///
 /// # Arguments
 ///
 /// * `app` - アプリ.
-#[cfg(any(windows, target_os = "macos"))]
 async fn on_pressed(app: AppHandle) {
     log::info!("撮影のキーが押された");
+    #[cfg(target_os = "linux")]
+    if !crate::session::current_is_x11() {
+        let result = match app.get_webview_window("main") {
+            Some(window) => crate::capture_native(&window).await,
+            None => Err("The main window was not found".to_string()),
+        };
+        announce(&app, result);
+        return;
+    }
     let dest = crate::capture::temp_path(&chrono::Local::now());
     let target = dest.clone();
-    let captured =
-        tauri::async_runtime::spawn_blocking(move || crate::focused::capture_focused(&target))
-            .await
-            .map_err(|e| e.to_string())
-            .and_then(|result| result);
+    let captured = tauri::async_runtime::spawn_blocking(move || capture_focused(&target))
+        .await
+        .map_err(|e| e.to_string())
+        .and_then(|result| result);
     announce(
         &app,
         captured.and_then(|()| crate::save_captured(Some(dest))),
     );
 }
 
-/// 撮影のキーを押したときの処理 (選ぶ画面を出して撮り, 保存して, 結果を知らせる. Linux).
+/// 撮影のキーを, デスクトップ (OS の設定) が決めるか.
 ///
-/// # Arguments
+/// # Returns
 ///
-/// * `app` - アプリ.
-#[cfg(target_os = "linux")]
-async fn on_pressed(app: AppHandle) {
-    log::info!("撮影のキーが押された");
-    let result = match app.get_webview_window("main") {
-        Some(window) => crate::capture_native(&window).await,
-        None => Err("The main window was not found".to_string()),
-    };
-    announce(&app, result);
+/// Linux の Wayland なら `true` (キーはポータルに登録して, デスクトップが決める). それ以外は `false`.
+pub fn system_managed() -> bool {
+    #[cfg(target_os = "linux")]
+    return !crate::session::current_is_x11();
+    #[cfg(not(target_os = "linux"))]
+    return false;
 }
 
-/// 撮影のキーを登録します (Windows と macOS).
+/// 撮影のキーを登録します (Windows, macOS, Linux の X11).
 ///
 /// # Arguments
 ///
@@ -109,7 +133,6 @@ async fn on_pressed(app: AppHandle) {
 /// # Returns
 ///
 /// 失敗したら, [`Err`] (ほかのアプリが使っているなど).
-#[cfg(any(windows, target_os = "macos"))]
 pub fn register(app: &AppHandle, hotkey: &Hotkey) -> Result<(), String> {
     use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
     let handle = app.clone();
@@ -125,7 +148,7 @@ pub fn register(app: &AppHandle, hotkey: &Hotkey) -> Result<(), String> {
         .map_err(|e| format!("Could not register {hotkey}: {e}"))
 }
 
-/// 撮影のキーを, 別のキーに替えます (Windows と macOS). 登録できなければ, もとのキーに戻します.
+/// 撮影のキーを, 別のキーに替えます (Windows, macOS, Linux の X11). 登録できなければ, もとのキーに戻します.
 ///
 /// # Arguments
 ///
@@ -136,7 +159,6 @@ pub fn register(app: &AppHandle, hotkey: &Hotkey) -> Result<(), String> {
 /// # Returns
 ///
 /// 失敗したら, [`Err`] (表示用の文字列).
-#[cfg(any(windows, target_os = "macos"))]
 pub fn replace(app: &AppHandle, old: &Hotkey, new: &Hotkey) -> Result<(), String> {
     use tauri_plugin_global_shortcut::GlobalShortcutExt;
     app.global_shortcut()
@@ -149,7 +171,7 @@ pub fn replace(app: &AppHandle, old: &Hotkey, new: &Hotkey) -> Result<(), String
     })
 }
 
-/// 撮影のキーを, GlobalShortcuts のポータルに登録して, 聞き続けます (Linux).
+/// 撮影のキーを, GlobalShortcuts のポータルに登録して, 聞き続けます (Linux の Wayland).
 ///
 /// ポータルが使えない (GNOME 48 より前など) ときは, 警告のログだけを出します. ボタンでは, 撮れます.
 ///
@@ -158,7 +180,7 @@ pub fn replace(app: &AppHandle, old: &Hotkey, new: &Hotkey) -> Result<(), String
 /// * `app` - アプリ.
 /// * `hotkey` - 希望するキー.
 #[cfg(target_os = "linux")]
-pub fn listen(app: &AppHandle, hotkey: &Hotkey) {
+fn listen(app: &AppHandle, hotkey: &Hotkey) {
     let trigger = hotkey.to_portal_trigger();
     let handle = app.clone();
     tauri::async_runtime::spawn(async move {
@@ -183,4 +205,29 @@ pub fn listen(app: &AppHandle, hotkey: &Hotkey) {
             log::warn!("撮影のキーを使えない (GNOME 48 以降が要る): {e}");
         }
     });
+}
+
+/// 撮影のキーの受け付けを始めます.
+///
+/// Windows, macOS, Linux の X11 は, キー登録のプラグインで受けます. Linux の Wayland は, ポータルで受けます.
+/// 受けられなくても, ボタンで撮れるので, 警告のログだけを出します.
+///
+/// # Arguments
+///
+/// * `app` - アプリ.
+/// * `hotkey` - 撮影のキー.
+pub fn start(app: &AppHandle, hotkey: &Hotkey) {
+    #[cfg(target_os = "linux")]
+    if system_managed() {
+        listen(app, hotkey);
+        return;
+    }
+    let plugin = tauri_plugin_global_shortcut::Builder::new().build();
+    if let Err(e) = app.plugin(plugin) {
+        log::warn!("撮影のキーのプラグインを使えない: {e}");
+        return;
+    }
+    if let Err(e) = register(app, hotkey) {
+        log::warn!("撮影のキーを登録できない: {e}");
+    }
 }

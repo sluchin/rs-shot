@@ -162,3 +162,15 @@ fn test_screencapture_args_selects_a_window() {
     let args = screencapture_args(std::path::Path::new("/tmp/a.png"));
     assert_eq!(args, ["-i", "-w", "-o", "/tmp/a.png"]);
 }
+
+/// X11 の画素 (B, G, R, 未使用) が, 不透明な RGBA になること. 長さが合わなければ, 失敗すること.
+#[test]
+fn test_bgrx_to_rgba_swaps_the_channels() {
+    let data = [1, 2, 3, 0, 10, 20, 30, 7];
+    assert_eq!(
+        rs_shot::capture::bgrx_to_rgba(&data, 2, 1),
+        Some(vec![3, 2, 1, 255, 30, 20, 10, 255])
+    );
+    assert_eq!(rs_shot::capture::bgrx_to_rgba(&data, 3, 1), None);
+    assert_eq!(rs_shot::capture::bgrx_to_rgba(&[], 0, 0), Some(vec![]));
+}

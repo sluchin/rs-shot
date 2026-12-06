@@ -21,7 +21,7 @@ rs-shot は, ウィンドウを選んで, スクリーンショットを撮っ�
   - `lib.rs`: Tauri の起動と, IPC コマンド `capture_window` (ウィンドウを隠す, ポータルで撮る, ウィンドウを戻す, 保存先へ移す). `specta_builder` が, コマンドを tauri-specta に登録する.
   - `logging.rs`: 標準エラー出力とログファイルへのログ出力 (5 MB で世代送り). `commands/frontend_log.rs` が, フロントエンドのログを受ける. 撮った画像の中身は, ログに書かない.
   - `platform.rs`: OS ごとの違い (ウィンドウを選んで撮る方法) を, 1 つの形にそろえる. `portal.rs` (Linux: xdg-desktop-portal のスクリーンショットのポータル. ashpd), `macos.rs` (macOS: `screencapture -i -w`), `window_list.rs` (Windows: xcap で一覧を取って撮る) を呼ぶ. 依存も OS ごとに分ける (`Cargo.toml` の `[target.'cfg(...)'.dependencies]`).
-  - `shortcut.rs`: 撮影のキー (ホットキー) を受けて撮る. Windows と macOS は `tauri-plugin-global-shortcut` で受けて, `focused.rs` (xcap) で操作中のウィンドウを撮る. Linux は GlobalShortcuts のポータル (`portal.rs`, GNOME 48 以降) で受けて, 選ぶ画面を出す. 撮った結果は, イベント `capture-result` で知らせる. `hotkey.rs` (キーの表記の解釈), `config.rs` (`config.json` の読み書き) は, OS に依存しないので, テストする.
+  - `shortcut.rs`: 撮影のキー (ホットキー) を受けて撮る. Windows, macOS, Linux の X11 は `tauri-plugin-global-shortcut` で受けて, 操作中のウィンドウを撮る (Windows と macOS は `focused.rs` (xcap), X11 は `x11.rs` (x11rb)). Linux の Wayland は GlobalShortcuts のポータル (`portal.rs`, GNOME 48 以降) で受けて, 選ぶ画面を出す. `session.rs` が X11 か Wayland かを判定する. 撮った結果は, イベント `capture-result` で知らせる. `hotkey.rs` (キーの表記の解釈), `config.rs` (`config.json` の読み書き) は, OS に依存しないので, テストする.
   - `model.rs`: フロントエンドと受け渡す型 (`CaptureMode`, `WindowInfo`, `HotkeyInfo`, `CaptureResult`).
   - `capture.rs`: ファイルの名前, 保存先 (`~/Pictures/Screenshots`), URI からパスへの変換, 保存先への移動. Tauri とポータルに依存しない関数にして, テストする.
 - `src-tauri/tests/`: Rust のテスト. 公開する関数の結合テスト (`test_capture.rs`, `test_logging.rs`) と, 非公開の関数の単体テスト (`unit/`).

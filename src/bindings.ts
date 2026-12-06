@@ -37,7 +37,7 @@ export const commands = {
 	 */
 	getHotkey: () => __TAURI_INVOKE<HotkeyInfo>("get_hotkey"),
 	/**
-	 *  撮影のキーを替えて, 設定ファイルに保存します (Windows と macOS).
+	 *  撮影のキーを替えて, 設定ファイルに保存します (Windows, macOS, Linux の X11).
 	 * 
 	 *  # Arguments
 	 * 

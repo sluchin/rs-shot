@@ -168,3 +168,30 @@ pub fn store_with(
     }
     Ok(dest)
 }
+
+/// X11 の画像 (1 画素が 4 バイトの B, G, R, 未使用) を, RGBA に変えます.
+///
+/// # Arguments
+///
+/// * `data` - 画素の並び (左上から, 行ごと. 1 画素 4 バイト).
+/// * `width` - 幅 (画素).
+/// * `height` - 高さ (画素).
+///
+/// # Returns
+///
+/// RGBA の並び (不透明). `data` の長さが, `width` と `height` に合わないときは, `None`.
+pub fn bgrx_to_rgba(data: &[u8], width: u32, height: u32) -> Option<Vec<u8>> {
+    let length = usize::try_from(width)
+        .ok()?
+        .checked_mul(usize::try_from(height).ok()?)?;
+    if data.len() != length.checked_mul(4)? {
+        return None;
+    }
+    Some(
+        data.as_chunks::<4>()
+            .0
+            .iter()
+            .flat_map(|pixel| [pixel[2], pixel[1], pixel[0], 255])
+            .collect(),
+    )
+}
