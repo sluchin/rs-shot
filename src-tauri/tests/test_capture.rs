@@ -1,8 +1,10 @@
 //! `rs_shot::capture` の結合テスト.
 
 use chrono::{FixedOffset, TimeZone};
+#[cfg(target_os = "linux")]
+use rs_shot::capture::uri_to_path;
 use rs_shot::capture::{
-    file_name, save_dir, store, store_with, unique_path, uri_to_path, MAX_SUFFIX,
+    file_name, save_dir, screencapture_args, store, store_with, temp_path, unique_path, MAX_SUFFIX,
 };
 use std::fs;
 use std::path::PathBuf;
@@ -36,6 +38,7 @@ fn test_save_dir_fails_without_dirs() {
 }
 
 /// `file` の URI を, パスにすること (エスケープした文字も戻す).
+#[cfg(target_os = "linux")]
 #[test]
 fn test_uri_to_path_decodes_file_uri() {
     let path = uri_to_path("file:///tmp/Screenshot%20from%20now.png").unwrap();
@@ -43,12 +46,14 @@ fn test_uri_to_path_decodes_file_uri() {
 }
 
 /// URI として読めないものは, エラーにすること.
+#[cfg(target_os = "linux")]
 #[test]
 fn test_uri_to_path_rejects_invalid_uri() {
     assert!(uri_to_path("not a uri").is_err());
 }
 
 /// `file` 以外の URI は, エラーにすること.
+#[cfg(target_os = "linux")]
 #[test]
 fn test_uri_to_path_rejects_other_scheme() {
     assert!(uri_to_path("https://example.com/a.png").is_err());
@@ -136,4 +141,24 @@ fn test_store_copies_when_rename_fails() {
 
     assert_eq!(fs::read(&saved).unwrap(), b"png");
     assert!(!source.exists());
+}
+
+/// 一時ファイルの名前が, 一時ディレクトリの下の `rs-shot-tmp-YYYYMMDD-HHMMSS.png` になること.
+#[test]
+fn test_temp_path_is_under_temp_dir() {
+    let jst = FixedOffset::east_opt(9 * 3600).unwrap();
+    let time = jst.with_ymd_and_hms(2026, 1, 2, 3, 4, 5).unwrap();
+    let path = temp_path(&time);
+    assert_eq!(path.parent().unwrap(), std::env::temp_dir());
+    assert_eq!(
+        path.file_name().unwrap().to_str().unwrap(),
+        "rs-shot-tmp-20260102-030405.png"
+    );
+}
+
+/// `screencapture` に, 選ぶ画面 (`-i`), ウィンドウ (`-w`), 影なし (`-o`), 書き込み先の順で渡すこと.
+#[test]
+fn test_screencapture_args_selects_a_window() {
+    let args = screencapture_args(std::path::Path::new("/tmp/a.png"));
+    assert_eq!(args, ["-i", "-w", "-o", "/tmp/a.png"]);
 }

@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "tauri": "tauri",
+    "bindings:generate": "cd src-tauri && UPDATE_BINDINGS=1 cargo test --lib tests::test_specta_builder_bindings_up_to_date",
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build",
     "lint": "eslint src tests",
@@ -17,6 +18,9 @@
     "test": "vitest run",
     "test:rust": "cd src-tauri && cargo test",
     "test:all": "npm run test && npm run test:rust",
+    "doc:fe": "typedoc --entryPointStrategy expand ./src --out docs/fe",
+    "doc:be": "cd src-tauri && CARGO_TARGET_DIR=target/doc_build cargo doc --no-deps",
+    "doc": "npm run doc:fe && npm run doc:be",
     "coverage:fe": "vitest run --coverage",
     "coverage:be": "cd src-tauri && cargo tarpaulin --skip-clean --engine llvm --fail-under 100 --out Html",
     "coverage:be:clean": "cd src-tauri && cargo tarpaulin --engine llvm --fail-under 100 --out Html",
@@ -47,10 +51,12 @@
     "typescript": "~6.0.3",
     "vite": "^8.3.6",
     "vitest": "^5.0.0",
-    "markdownlint-cli2": "^0.24.0"
+    "markdownlint-cli2": "^0.24.0",
+    "typedoc": "^0.28.20"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.12.4",
+    "loglevel": "^1.9.2",
     "react": "^19.3.0",
     "react-dom": "^19.3.0"
   }

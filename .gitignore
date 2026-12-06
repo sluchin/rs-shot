@@ -35,3 +35,7 @@ tarpaulin-report.html
 
 # Tauri が生成するスキーマ
 /src-tauri/gen/schemas/
+
+# ドキュメントの出力 (npm run doc)
+/docs/fe/
+*.profraw

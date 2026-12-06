@@ -3,5 +3,12 @@
   "identifier": "default",
   "description": "Capability for the main window",
   "windows": ["main"],
-  "permissions": ["core:default"]
+  "permissions": [
+    "core:default",
+    "allow-capture-mode",
+    "allow-capture-window",
+    "allow-list-windows",
+    "allow-capture-window-by-id",
+    "allow-log-frontend-message"
+  ]
 }

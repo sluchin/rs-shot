@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-capture-window-by-id"
+description = "Enables the capture_window_by_id command without any pre-configured scope."
+commands.allow = ["capture_window_by_id"]
+
+[[permission]]
+identifier = "deny-capture-window-by-id"
+description = "Denies the capture_window_by_id command without any pre-configured scope."
+commands.deny = ["capture_window_by_id"]

@@ -1,0 +1,7 @@
+src/bindings.ts
+dist
+coverage
+docs
+node_modules
+src-tauri/target
+src-tauri/gen

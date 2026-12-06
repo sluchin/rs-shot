@@ -1,0 +1,43 @@
+//! `model` のテスト.
+
+use rs_shot::model::{CaptureMode, WindowInfo};
+
+/// ウィンドウを選ぶ方法が, OS ごとに決まっていること (Windows だけが一覧).
+#[test]
+fn test_capture_mode_current_depends_on_os() {
+    let expected = if cfg!(windows) {
+        CaptureMode::List
+    } else {
+        CaptureMode::Native
+    };
+    assert_eq!(CaptureMode::current(), expected);
+}
+
+/// Windows だけが一覧で, ほかは OS の画面であること (どの OS でも確かめる).
+#[test]
+fn test_capture_mode_for_windows() {
+    assert_eq!(CaptureMode::for_windows(true), CaptureMode::List);
+    assert_eq!(CaptureMode::for_windows(false), CaptureMode::Native);
+}
+
+/// フロントエンドへ渡す形 (小文字の方法の名前, キャメルケースの項目) になること.
+#[test]
+fn test_model_serializes_for_the_frontend() {
+    assert_eq!(
+        serde_json::to_string(&CaptureMode::Native).unwrap(),
+        "\"native\""
+    );
+    assert_eq!(
+        serde_json::to_string(&CaptureMode::List).unwrap(),
+        "\"list\""
+    );
+    let info = WindowInfo {
+        id: 7,
+        title: "t".to_string(),
+        app_name: "a".to_string(),
+    };
+    assert_eq!(
+        serde_json::to_string(&info).unwrap(),
+        r#"{"id":7,"title":"t","appName":"a"}"#
+    );
+}

@@ -1,12 +1,14 @@
 //! 撮ったスクリーンショットのファイルを, 保存先へ移すモジュール.
 //!
-//! ポータル (xdg-desktop-portal) は, 撮った画像を一時的な場所に置いて, その URI を返します.
-//! ここでは, その URI をパスにして, 撮った時刻の名前で保存先のディレクトリへ移します.
+//! OS (Linux のポータル, macOS の `screencapture`) や `xcap` は, 撮った画像を一時的な場所に置きます.
+//! ここでは, 撮った時刻の名前で, 保存先のディレクトリへ移します. OS に依存しない部分だけを持ちます.
 
 use chrono::{DateTime, TimeZone};
+use std::ffi::OsString;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
+#[cfg(target_os = "linux")]
 use url::Url;
 
 /// 保存先のディレクトリの名前 (ピクチャのディレクトリの下).
@@ -49,7 +51,7 @@ pub fn save_dir(pictures: Option<PathBuf>, home: Option<PathBuf>) -> Result<Path
         .ok_or_else(|| "Could not find the pictures directory".to_string())
 }
 
-/// ポータルが返した URI を, ファイルのパスにします.
+/// ポータルが返した URI を, ファイルのパスにします (Linux).
 ///
 /// # Arguments
 ///
@@ -58,10 +60,46 @@ pub fn save_dir(pictures: Option<PathBuf>, home: Option<PathBuf>) -> Result<Path
 /// # Returns
 ///
 /// ファイルのパス. `file` の URI でなければ, [`Err`].
+#[cfg(target_os = "linux")]
 pub fn uri_to_path(uri: &str) -> Result<PathBuf, String> {
     let url = Url::parse(uri).map_err(|e| format!("Invalid URI {uri}: {e}"))?;
     url.to_file_path()
         .map_err(|()| format!("Not a file URI: {uri}"))
+}
+
+/// 撮った画像を, 保存先へ移すまでのあいだ置く, 一時ファイルのパスを作ります.
+///
+/// # Arguments
+///
+/// * `time` - 撮った時刻.
+///
+/// # Returns
+///
+/// 一時ディレクトリの下の, `rs-shot-tmp-YYYYMMDD-HHMMSS.png`.
+pub fn temp_path<Tz: TimeZone>(time: &DateTime<Tz>) -> PathBuf
+where
+    Tz::Offset: std::fmt::Display,
+{
+    let name = file_name(time).replacen("rs-shot-", "rs-shot-tmp-", 1);
+    std::env::temp_dir().join(name)
+}
+
+/// macOS の `screencapture` に渡す引数を作ります.
+///
+/// # Arguments
+///
+/// * `path` - 画像 (PNG) を書くパス.
+///
+/// # Returns
+///
+/// `-i` (選ぶ画面を出す), `-w` (ウィンドウを選ぶ), `-o` (ウィンドウの影を入れない), パス.
+pub fn screencapture_args(path: &Path) -> Vec<OsString> {
+    vec![
+        OsString::from("-i"),
+        OsString::from("-w"),
+        OsString::from("-o"),
+        path.as_os_str().to_owned(),
+    ]
 }
 
 /// 保存先で, まだ使われていないパスを選びます.
