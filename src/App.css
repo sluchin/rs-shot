@@ -105,3 +105,15 @@ button.secondary {
   background: transparent;
   border: 1px solid currentColor;
 }
+
+.hotkey {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.hotkey input {
+  margin-left: 0.5rem;
+  width: 10rem;
+}

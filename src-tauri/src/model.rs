@@ -52,3 +52,43 @@ pub struct WindowInfo {
     /// ウィンドウを持つアプリの名前.
     pub app_name: String,
 }
+
+/// 撮影のキーの状態 (フロントエンドの画面に出す).
+#[derive(Serialize, Type, Debug, Clone, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct HotkeyInfo {
+    /// 撮影のキー. Linux では, デスクトップが決めたキーの説明.
+    pub hotkey: String,
+    /// キーを, OS (デスクトップ) の設定で決めるか. そうなら, アプリからは変えられない (Linux).
+    pub system_managed: bool,
+}
+
+/// 撮影のキーで撮った結果 (イベント `capture-result` で, フロントエンドへ知らせる).
+#[derive(Serialize, Debug, Clone, PartialEq, Eq)]
+pub struct CaptureResult {
+    /// 保存したファイルのパス. 取り消したとき, または失敗したときは, `None`.
+    pub path: Option<String>,
+    /// 失敗の理由. 失敗していなければ, `None`.
+    pub error: Option<String>,
+}
+
+impl From<Result<Option<String>, String>> for CaptureResult {
+    /// 撮影の結果から, 知らせる内容を作ります.
+    ///
+    /// # Arguments
+    ///
+    /// * `result` - 保存したパス (取り消したときは `None`), または失敗の理由.
+    ///
+    /// # Returns
+    ///
+    /// 知らせる内容.
+    fn from(result: Result<Option<String>, String>) -> Self {
+        match result {
+            Ok(path) => CaptureResult { path, error: None },
+            Err(error) => CaptureResult {
+                path: None,
+                error: Some(error),
+            },
+        }
+    }
+}

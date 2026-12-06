@@ -1,8 +1,10 @@
+import { listen } from "@tauri-apps/api/event";
 import { commands, type FrontendLogEntry } from "@/bindings";
 
 export type {
   CaptureMode,
   FrontendLogEntry,
+  HotkeyInfo,
   LogLevel,
   WindowInfo,
 } from "@/bindings";
@@ -23,6 +25,50 @@ export function captureMode(): Promise<"native" | "list"> {
  */
 export function captureWindow(): Promise<string | null> {
   return commands.captureWindow();
+}
+
+/**
+ * 撮影のキーの状態を返す.
+ *
+ * @returns 撮影のキー. `systemManaged` が真なら, アプリからは変えられない (Linux).
+ */
+export function getHotkey(): Promise<{
+  hotkey: string;
+  systemManaged: boolean;
+}> {
+  return commands.getHotkey();
+}
+
+/**
+ * 撮影のキーを替えて, 設定に保存する (Windows と macOS).
+ *
+ * @param hotkey - 新しいキー (`Ctrl+Alt+S` の形).
+ * @returns 登録した, 正規の表記.
+ */
+export function setHotkey(hotkey: string): Promise<string> {
+  return commands.setHotkey(hotkey);
+}
+
+/** 撮影のキーで撮った結果. */
+export interface CaptureResult {
+  /** 保存したファイルのパス. 取り消したとき, または失敗したときは `null`. */
+  path: string | null;
+  /** 失敗の理由. 失敗していなければ `null`. */
+  error: string | null;
+}
+
+/**
+ * 撮影のキーで撮った結果を, 受け取る.
+ *
+ * @param callback - 結果を受け取る関数.
+ * @returns 受け取りをやめる関数.
+ */
+export function onCaptureResult(
+  callback: (result: CaptureResult) => void,
+): Promise<() => void> {
+  return listen<CaptureResult>("capture-result", (event) =>
+    callback(event.payload),
+  );
 }
 
 /**

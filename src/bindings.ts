@@ -25,6 +25,33 @@ export const commands = {
 	 */
 	captureWindow: () => __TAURI_INVOKE<string | null>("capture_window"),
 	/**
+	 *  撮影のキーの状態を返します.
+	 * 
+	 *  # Arguments
+	 * 
+	 *  * `state` - いまの撮影のキー.
+	 * 
+	 *  # Returns
+	 * 
+	 *  撮影のキー. Linux では, キーはデスクトップが決める (`system_managed`).
+	 */
+	getHotkey: () => __TAURI_INVOKE<HotkeyInfo>("get_hotkey"),
+	/**
+	 *  撮影のキーを替えて, 設定ファイルに保存します (Windows と macOS).
+	 * 
+	 *  # Arguments
+	 * 
+	 *  * `app` - アプリ.
+	 *  * `state` - いまの撮影のキー.
+	 *  * `path` - 設定ファイルの場所.
+	 *  * `hotkey` - 新しいキー (`Ctrl+Alt+S` の形).
+	 * 
+	 *  # Returns
+	 * 
+	 *  登録した, 正規の表記. 解釈できない, 登録できない, 保存できない, またはこの OS では使えないときは, [`Err`] (表示用の文字列).
+	 */
+	setHotkey: (hotkey: string) => __TAURI_INVOKE<string>("set_hotkey", { hotkey }),
+	/**
 	 *  撮れるウィンドウの一覧を返します (Windows).
 	 * 
 	 *  # Returns
@@ -80,6 +107,14 @@ export type FrontendLogEntry = {
 	name: string,
 	/**  ログの内容. */
 	message: string,
+};
+
+/**  撮影のキーの状態 (フロントエンドの画面に出す). */
+export type HotkeyInfo = {
+	/**  撮影のキー. Linux では, デスクトップが決めたキーの説明. */
+	hotkey: string,
+	/**  キーを, OS (デスクトップ) の設定で決めるか. そうなら, アプリからは変えられない (Linux). */
+	systemManaged: boolean,
 };
 
 /**  フロントエンドから送られる, ログの重大度. */

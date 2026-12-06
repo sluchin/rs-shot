@@ -4,8 +4,12 @@ import {
   captureMode,
   captureWindow,
   captureWindowById,
+  getHotkey,
   listWindows,
+  onCaptureResult,
+  setHotkey,
   type CaptureMode,
+  type HotkeyInfo,
   type WindowInfo,
 } from "@/services/tauriApi";
 
@@ -38,6 +42,29 @@ export type CaptureStatus =
 export default function App(): ReactElement {
   const [mode, setMode] = useState<CaptureMode>("native");
   const [status, setStatus] = useState<CaptureStatus>({ kind: "idle" });
+  const [hotkey, setHotkeyInfo] = useState<HotkeyInfo | null>(null);
+
+  useEffect(() => {
+    getHotkey()
+      .then(setHotkeyInfo)
+      .catch((e) => log.error("get_hotkey failed", e));
+  }, []);
+
+  // 撮影のキーで撮った結果を, 画面に出す.
+  useEffect(() => {
+    const unlisten = onCaptureResult((result) => {
+      if (result.error !== null) {
+        setStatus({ kind: "error", message: result.error });
+      } else if (result.path !== null) {
+        setStatus({ kind: "saved", message: result.path });
+      } else {
+        setStatus({ kind: "cancelled" });
+      }
+    });
+    return () => {
+      unlisten.then((stop) => stop());
+    };
+  }, []);
 
   useEffect(() => {
     captureMode()
@@ -81,6 +108,13 @@ export default function App(): ReactElement {
 
   return (
     <main className="app">
+      {hotkey !== null && (
+        <HotkeySetting
+          info={hotkey}
+          onChange={setHotkeyInfo}
+          onError={(message) => setStatus({ kind: "error", message })}
+        />
+      )}
       <button
         type="button"
         onClick={start}
@@ -99,6 +133,68 @@ export default function App(): ReactElement {
         {describe(status, mode)}
       </p>
     </main>
+  );
+}
+
+/** {@link HotkeySetting} のプロパティ. */
+interface HotkeySettingProps {
+  /** 撮影のキーの状態. */
+  info: HotkeyInfo;
+  /** キーを替えたとき. */
+  onChange: (info: HotkeyInfo) => void;
+  /** キーを替えられなかったとき (理由). */
+  onError: (message: string) => void;
+}
+
+/**
+ * 撮影のキーの表示と, 設定.
+ *
+ * このキーを押すと, 操作中のウィンドウを撮る (Linux は, 撮るウィンドウを選ぶ画面を出す).
+ * Linux では, キーをデスクトップが決めるので, 表示だけをする.
+ *
+ * @param props - プロパティ.
+ * @returns 表示と設定の欄.
+ */
+function HotkeySetting({
+  info,
+  onChange,
+  onError,
+}: HotkeySettingProps): ReactElement {
+  const [draft, setDraft] = useState(info.hotkey);
+
+  if (info.systemManaged) {
+    return (
+      <p className="hotkey">
+        撮影のキー: <kbd>{info.hotkey}</kbd> (デスクトップの設定で変えられます)
+      </p>
+    );
+  }
+
+  const save = async (): Promise<void> => {
+    try {
+      const saved = await setHotkey(draft);
+      setDraft(saved);
+      onChange({ ...info, hotkey: saved });
+    } catch (e) {
+      log.error("set_hotkey failed", e);
+      onError(String(e));
+    }
+  };
+
+  return (
+    <div className="hotkey">
+      <label>
+        撮影のキー
+        <input
+          type="text"
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+        />
+      </label>
+      <button type="button" onClick={save} disabled={draft === info.hotkey}>
+        設定
+      </button>
+    </div>
   );
 }
 

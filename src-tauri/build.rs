@@ -7,6 +7,8 @@
 const COMMANDS: &[&str] = &[
     "capture_mode",
     "capture_window",
+    "get_hotkey",
+    "set_hotkey",
     "list_windows",
     "capture_window_by_id",
     "log_frontend_message",

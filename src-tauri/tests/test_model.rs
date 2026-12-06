@@ -1,6 +1,6 @@
 //! `model` のテスト.
 
-use rs_shot::model::{CaptureMode, WindowInfo};
+use rs_shot::model::{CaptureMode, CaptureResult, HotkeyInfo, WindowInfo};
 
 /// ウィンドウを選ぶ方法が, OS ごとに決まっていること (Windows だけが一覧).
 #[test]
@@ -39,5 +39,35 @@ fn test_model_serializes_for_the_frontend() {
     assert_eq!(
         serde_json::to_string(&info).unwrap(),
         r#"{"id":7,"title":"t","appName":"a"}"#
+    );
+}
+
+/// 撮影の結果から, 知らせる内容 (パス, 取り消し, 失敗の理由) を作れること.
+#[test]
+fn test_capture_result_from_result() {
+    let saved = CaptureResult::from(Ok(Some("/p/a.png".to_string())));
+    assert_eq!(saved.path.as_deref(), Some("/p/a.png"));
+    assert_eq!(saved.error, None);
+    let cancelled = CaptureResult::from(Ok(None));
+    assert_eq!((cancelled.path, cancelled.error), (None, None));
+    let failed = CaptureResult::from(Err("boom".to_string()));
+    assert_eq!(failed.path, None);
+    assert_eq!(failed.error.as_deref(), Some("boom"));
+    assert_eq!(
+        serde_json::to_string(&failed).unwrap(),
+        r#"{"path":null,"error":"boom"}"#
+    );
+}
+
+/// 撮影のキーの状態が, キャメルケースの項目で渡ること.
+#[test]
+fn test_hotkey_info_serializes_in_camel_case() {
+    let info = HotkeyInfo {
+        hotkey: "Ctrl+Alt+S".to_string(),
+        system_managed: true,
+    };
+    assert_eq!(
+        serde_json::to_string(&info).unwrap(),
+        r#"{"hotkey":"Ctrl+Alt+S","systemManaged":true}"#
     );
 }

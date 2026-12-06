@@ -1,14 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import {
   captureMode,
   captureWindow,
   captureWindowById,
+  getHotkey,
   listWindows,
+  onCaptureResult,
+  setHotkey,
   logFrontendMessage,
 } from "@/services/tauriApi";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
+vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn() }));
 
 const mockedInvoke = vi.mocked(invoke);
 
@@ -39,6 +44,36 @@ describe("tauriApi", () => {
     mockedInvoke.mockResolvedValue(windows);
     await expect(listWindows()).resolves.toEqual(windows);
     expect(mockedInvoke).toHaveBeenCalledWith("list_windows");
+  });
+
+  it("正常系: getHotkey は get_hotkey を呼び, 状態を返すこと", async () => {
+    const info = { hotkey: "Ctrl+Alt+S", systemManaged: false };
+    mockedInvoke.mockResolvedValue(info);
+    await expect(getHotkey()).resolves.toEqual(info);
+    expect(mockedInvoke).toHaveBeenCalledWith("get_hotkey");
+  });
+
+  it("正常系: setHotkey は表記を渡して, 正規の表記を返すこと", async () => {
+    mockedInvoke.mockResolvedValue("Ctrl+Alt+S");
+    await expect(setHotkey("ctrl+alt+s")).resolves.toBe("Ctrl+Alt+S");
+    expect(mockedInvoke).toHaveBeenCalledWith("set_hotkey", {
+      hotkey: "ctrl+alt+s",
+    });
+  });
+
+  it("正常系: onCaptureResult はイベントの中身を渡し, 受け取りをやめる関数を返すこと", async () => {
+    const stop = vi.fn();
+    vi.mocked(listen).mockResolvedValue(stop);
+    const callback = vi.fn();
+    await expect(onCaptureResult(callback)).resolves.toBe(stop);
+    expect(listen).toHaveBeenCalledWith("capture-result", expect.any(Function));
+    const handler = vi.mocked(listen).mock.calls[0][1];
+    handler({
+      event: "capture-result",
+      id: 1,
+      payload: { path: "/p/a.png", error: null },
+    });
+    expect(callback).toHaveBeenCalledWith({ path: "/p/a.png", error: null });
   });
 
   it("正常系: captureWindowById は ID を渡して, 保存したパスを返すこと", async () => {

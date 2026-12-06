@@ -7,6 +7,8 @@
     "core:default",
     "allow-capture-mode",
     "allow-capture-window",
+    "allow-get-hotkey",
+    "allow-set-hotkey",
     "allow-list-windows",
     "allow-capture-window-by-id",
     "allow-log-frontend-message"

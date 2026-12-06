@@ -21,7 +21,8 @@ rs-shot は, ウィンドウを選んで, スクリーンショットを撮っ�
   - `lib.rs`: Tauri の起動と, IPC コマンド `capture_window` (ウィンドウを隠す, ポータルで撮る, ウィンドウを戻す, 保存先へ移す). `specta_builder` が, コマンドを tauri-specta に登録する.
   - `logging.rs`: 標準エラー出力とログファイルへのログ出力 (5 MB で世代送り). `commands/frontend_log.rs` が, フロントエンドのログを受ける. 撮った画像の中身は, ログに書かない.
   - `platform.rs`: OS ごとの違い (ウィンドウを選んで撮る方法) を, 1 つの形にそろえる. `portal.rs` (Linux: xdg-desktop-portal のスクリーンショットのポータル. ashpd), `macos.rs` (macOS: `screencapture -i -w`), `window_list.rs` (Windows: xcap で一覧を取って撮る) を呼ぶ. 依存も OS ごとに分ける (`Cargo.toml` の `[target.'cfg(...)'.dependencies]`).
-  - `model.rs`: フロントエンドと受け渡す型 (`CaptureMode`, `WindowInfo`).
+  - `shortcut.rs`: 撮影のキー (ホットキー) を受けて撮る. Windows と macOS は `tauri-plugin-global-shortcut` で受けて, `focused.rs` (xcap) で操作中のウィンドウを撮る. Linux は GlobalShortcuts のポータル (`portal.rs`, GNOME 48 以降) で受けて, 選ぶ画面を出す. 撮った結果は, イベント `capture-result` で知らせる. `hotkey.rs` (キーの表記の解釈), `config.rs` (`config.json` の読み書き) は, OS に依存しないので, テストする.
+  - `model.rs`: フロントエンドと受け渡す型 (`CaptureMode`, `WindowInfo`, `HotkeyInfo`, `CaptureResult`).
   - `capture.rs`: ファイルの名前, 保存先 (`~/Pictures/Screenshots`), URI からパスへの変換, 保存先への移動. Tauri とポータルに依存しない関数にして, テストする.
 - `src-tauri/tests/`: Rust のテスト. 公開する関数の結合テスト (`test_capture.rs`, `test_logging.rs`) と, 非公開の関数の単体テスト (`unit/`).
 - `.github/workflows/`: `ci.yml` (`check`, `check-os` (Windows と macOS), `coverage`, `deploy-docs`), `release.yml` (`v*` のタグで, 3 OS 向けのドラフトのリリースを作る), `debug-build.yml` (手動. デバッグ版).
@@ -30,7 +31,7 @@ rs-shot は, ウィンドウを選んで, スクリーンショットを撮っ�
 
 - ドキュメントコメントとコメントは, 日本語. 句読点は「, 」と「.」. ログとエラーの文字列, 識別子は英語.
 - Rust の公開する関数には `///` を付けて, `# Arguments`, `# Returns`, `# Panics` を書く. IPC コマンドは `Result<T, String>` を返し, `#[specta::specta]` を付けて, `specta_builder` に登録する (`build.rs` の `COMMANDS` と `capabilities/default.json` にも足す. 漏れると `cargo test` が失敗する). 実行時のコードでは `unwrap()` / `expect()` を使わない (`run()` の起動の失敗だけは除く).
-- ロジックは, Tauri とポータルに依存しない関数 (`capture.rs`) に書く. OS に依存しない処理は, `capture.rs` と `model.rs` に書いて, Linux でテストする. 実際の画面と OS の機能が要る部分 (`portal.rs`, `platform.rs`, IPC コマンド, `specta_builder`, `run`) だけを, `#[cfg(not(tarpaulin_include))]` でカバレッジから外す. OS 専用のコードは `#[cfg(target_os = ...)]` で分け, どの OS でも, コマンドは同じ形で登録する (`bindings.ts` が, OS によらず同じになるため).
+- ロジックは, Tauri とポータルに依存しない関数 (`capture.rs`) に書く. OS に依存しない処理は, `capture.rs` と `model.rs` に書いて, Linux でテストする. 実際の画面と OS の機能が要る部分 (`portal.rs`, `platform.rs`, `shortcut.rs`, IPC コマンド, `specta_builder`, `run`) だけを, `#[cfg(not(tarpaulin_include))]` でカバレッジから外す. OS 専用のコードは `#[cfg(target_os = ...)]` で分け, どの OS でも, コマンドは同じ形で登録する (`bindings.ts` が, OS によらず同じになるため).
 - OS 専用のコード (`macos.rs`, `window_list.rs`) は, Linux では組み込まれない. 直したら, `cargo clippy --target x86_64-pc-windows-msvc` などで, 他の OS 向けのコンパイルを確かめる (CI の `check-os` も確かめる).
 - フロントエンドは, 関数コンポーネント. `any` を使わない. 公開する型と関数には TSDoc を付ける. バックエンドは `services/tauriApi.ts` を通して呼ぶ. ログは `console.*` ではなく `loglevel` を使う.
 

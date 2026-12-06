@@ -4,6 +4,22 @@
 
 ## 使い方
 
+### 撮影のキー
+
+基本の使い方は、撮影のキーを押して、操作中のウィンドウを撮ることです。rs-shot は、ウィンドウを隠していても (または、ほかのアプリを操作していても)、キーを受けます。
+
+| OS | キーを押したとき | キーを決める方法 |
+| :----------------------------- | :--------------------------------- | :----------------------------------------------------------------------------------------------- |
+| Windows、macOS | 操作中のウィンドウを、そのまま撮る | アプリの `撮影のキー` の欄に書いて、`設定` を押す (既定は `Ctrl+Alt+S`) |
+| Linux (GNOME 48 以降、Wayland) | 撮るウィンドウを選ぶ画面を出す | 初回に、GNOME が確認の画面を出す。変えるときは、GNOME の設定の「キーボード」の「ショートカット」 |
+
+- キーは、`Ctrl+Alt+S` の形に書きます。修飾キーは `Ctrl`、`Alt` (macOS は Option)、`Shift`、`Super` (Windows キー、macOS は Command) で、`Shift` 以外を 1 つ以上付けます。キーは、英字、数字、`F1` から `F24`、`Space`、`Enter`、`Tab`、`Home`、`End`、`PageUp`、`PageDown`、`Insert`、`Delete`、矢印です。
+- 設定は、設定ファイルに保存します (Linux は `~/.config/rsshot/config.json`、macOS は `~/Library/Application Support/rsshot/config.json`、Windows は `%APPDATA%\rsshot\config.json`)。
+- Linux の Wayland では、アプリが操作中のウィンドウを知れないので、キーを押すと、選ぶ画面を出します。GNOME 48 より前のバージョンと、X11 では、キーを使えません。ボタンで撮れます。
+- ほかのアプリが同じキーを使っているときは、登録できません。別のキーに替えます。
+
+### ボタンで撮る
+
 Linux と macOS では、OS が撮るウィンドウを選ぶ画面を出します。Windows には標準の画面が無いので、アプリが撮れるウィンドウの一覧を出します。
 
 ### Linux と macOS
@@ -27,10 +43,10 @@ Linux と macOS では、OS が撮るウィンドウを選ぶ画面を出しま�
 ## 仕組みと、動く環境
 
 | OS | 撮る方法 | 必要なもの |
-| :--- | :--- | :--- |
+| :--------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------- |
 | Linux (Wayland と X11) | [xdg-desktop-portal](https://flatpak.github.io/xdg-desktop-portal/) のスクリーンショットのポータル (Rust の [ashpd](https://crates.io/crates/ashpd)) | ポータルの実装 (`xdg-desktop-portal-gnome` など) |
-| macOS | 標準の `screencapture -i -w` | 初回に、「画面収録」の許可 |
-| Windows | [xcap](https://crates.io/crates/xcap) で、ウィンドウの一覧を取り、選んだウィンドウを撮る | なし |
+| macOS | 標準の `screencapture -i -w`。キーでは、`xcap` で、操作中のウィンドウを撮る | 初回に、「画面収録」の許可 |
+| Windows | [xcap](https://crates.io/crates/xcap) で、ウィンドウの一覧を取り、選んだウィンドウを撮る。キーでは、操作中のウィンドウを撮る | なし |
 
 - Linux の Wayland では、ほかのウィンドウの画像をアプリが直接は読めないので、ポータルに頼みます。撮影の画面の見た目と、ウィンドウを選べるかどうかは、デスクトップによって違います。
 - macOS では、初回の撮影のときに、「画面収録」の許可を求められます。許可したあと、アプリを開き直します。許可がないと、画像ができないので、「取り消しました」と表示します。
@@ -42,7 +58,7 @@ Linux と macOS では、OS が撮るウィンドウを選ぶ画面を出しま�
 ログは、標準エラー出力と、ログファイルの両方に出ます。
 
 | OS | ログファイル |
-| :--- | :--- |
+| :------ | :----------------------------------------------------- |
 | Linux | `~/.local/share/rsshot/logs/rsshot.log` |
 | macOS | `~/Library/Application Support/rsshot/logs/rsshot.log` |
 | Windows | `%LOCALAPPDATA%\rsshot\logs\rsshot.log` |
@@ -56,7 +72,7 @@ Linux と macOS では、OS が撮るウィンドウを選ぶ画面を出しま�
 [リリース](https://github.com/sluchin/rs-shot/releases) から、OS に合うファイルをダウンロードします。
 
 | OS | ファイル |
-| :--- | :--- |
+| :------ | :----------------------------------------------------------------------- |
 | Linux | `.deb`、`.rpm`、`.AppImage` |
 | Windows | `_x64-setup.exe`、`.msi`、`_windows_x64_portable.zip` (インストール不要) |
 | macOS | `.dmg` (Apple シリコンと Intel の両方) |

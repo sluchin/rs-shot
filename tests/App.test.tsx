@@ -1,19 +1,37 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { invoke } from "@tauri-apps/api/core";
 import App, { describe as describeStatus } from "@/App";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 
+/** `capture-result` イベントの受け取り (テストから結果を送るために, 控える). */
+const events = vi.hoisted(() => ({
+  callback: null as null | ((event: { payload: unknown }) => void),
+  unlisten: vi.fn(),
+}));
+vi.mock("@tauri-apps/api/event", () => ({
+  listen: vi.fn(async (_name: string, callback: (event: unknown) => void) => {
+    events.callback = callback as typeof events.callback;
+    return events.unlisten;
+  }),
+}));
+
 const mockedInvoke = vi.mocked(invoke);
+
+const HOTKEY = { hotkey: "Ctrl+Alt+S", systemManaged: false };
 
 type Handler = (args?: unknown) => unknown;
 
 /** コマンドごとの応答を決める. 決めていないコマンドを呼んだら, 失敗にする. */
 function mockBackend(handlers: Record<string, Handler>): void {
+  const all: Record<string, Handler> = {
+    get_hotkey: () => HOTKEY,
+    ...handlers,
+  };
   mockedInvoke.mockImplementation(async (command, args) => {
-    const handler = handlers[command];
+    const handler = all[command];
     if (!handler) {
       throw new Error(`unexpected command: ${command}`);
     }
@@ -227,5 +245,110 @@ describe("describe", () => {
     expect(describeStatus({ kind: "busy" })).toContain("選んでいます");
     expect(describeStatus({ kind: "cancelled" })).toBe("取り消しました.");
     expect(describeStatus({ kind: "idle" }, "list")).toContain("一覧");
+  });
+});
+
+describe("App (撮影のキー)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    events.callback = null;
+  });
+
+  /** イベントの受け取りが登録されるのを待って, 結果を送る. */
+  async function sendResult(payload: unknown): Promise<void> {
+    await waitFor(() => expect(events.callback).not.toBeNull());
+    act(() => events.callback?.({ payload }));
+  }
+
+  it("正常系: 撮影のキーを, 入力欄に出すこと", async () => {
+    mockNative(() => null);
+    render(<App />);
+    expect(await screen.findByLabelText("撮影のキー")).toHaveValue(
+      "Ctrl+Alt+S",
+    );
+    expect(mockedInvoke).toHaveBeenCalledWith("get_hotkey");
+    expect(screen.getByRole("button", { name: "設定" })).toBeDisabled();
+  });
+
+  it("正常系: キーを書き換えて設定すると, 正規の表記で保存されること", async () => {
+    mockBackend({
+      capture_mode: () => "native",
+      set_hotkey: () => "Ctrl+Shift+F9",
+    });
+    render(<App />);
+    const input = await screen.findByLabelText("撮影のキー");
+    await userEvent.clear(input);
+    await userEvent.type(input, "ctrl+shift+f9");
+    await userEvent.click(screen.getByRole("button", { name: "設定" }));
+    expect(mockedInvoke).toHaveBeenCalledWith("set_hotkey", {
+      hotkey: "ctrl+shift+f9",
+    });
+    await waitFor(() => expect(input).toHaveValue("Ctrl+Shift+F9"));
+    expect(screen.getByRole("button", { name: "設定" })).toBeDisabled();
+  });
+
+  it("異常系: キーを設定できなかったら, エラーを表示すること", async () => {
+    mockBackend({
+      capture_mode: () => "native",
+      set_hotkey: () => {
+        throw "Could not register Ctrl+Alt+X";
+      },
+    });
+    render(<App />);
+    const input = await screen.findByLabelText("撮影のキー");
+    await userEvent.type(input, "X");
+    await userEvent.click(screen.getByRole("button", { name: "設定" }));
+    expect(
+      await screen.findByText(
+        "撮れませんでした: Could not register Ctrl+Alt+X",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("正常系: デスクトップがキーを決める OS では, 表示だけをすること", async () => {
+    mockBackend({
+      capture_mode: () => "native",
+      get_hotkey: () => ({ hotkey: "Ctrl+Alt+S", systemManaged: true }),
+    });
+    render(<App />);
+    expect(await screen.findByText("Ctrl+Alt+S")).toBeInTheDocument();
+    expect(screen.queryByLabelText("撮影のキー")).not.toBeInTheDocument();
+  });
+
+  it("異常系: キーの状態を取れなくても, 画面は使えること", async () => {
+    mockBackend({
+      capture_mode: () => "native",
+      get_hotkey: () => {
+        throw "no hotkey";
+      },
+    });
+    render(<App />);
+    expect(
+      await screen.findByRole("button", { name: "ウィンドウを撮る" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText("撮影のキー")).not.toBeInTheDocument();
+  });
+
+  it("正常系: キーで撮った結果 (保存, 取り消し, 失敗) を表示すること", async () => {
+    mockNative(() => null);
+    render(<App />);
+    await sendResult({ path: "/p/key.png", error: null });
+    expect(
+      await screen.findByText("保存しました: /p/key.png"),
+    ).toBeInTheDocument();
+    await sendResult({ path: null, error: null });
+    expect(await screen.findByText("取り消しました.")).toBeInTheDocument();
+    await sendResult({ path: null, error: "no focused window" });
+    expect(
+      await screen.findByText("撮れませんでした: no focused window"),
+    ).toBeInTheDocument();
+  });
+
+  it("正常系: 画面を閉じたら, 結果の受け取りをやめること", async () => {
+    mockNative(() => null);
+    const { unmount } = render(<App />);
+    await waitFor(() => expect(events.callback).not.toBeNull());
+    unmount();
+    await waitFor(() => expect(events.unlisten).toHaveBeenCalled());
   });
 });

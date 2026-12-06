@@ -5,7 +5,8 @@
 - [x] Phase 1: ウィンドウを選んで撮り、保存する
 - [x] Phase 2: 開発の土台 (tauri-specta、ログ、ドキュメントの公開、リリースのワークフロー)
 - [ ] Phase 3: マルチプラットフォーム (Windows と macOS)
-- [ ] Phase 4: 撮影の機能の拡張
+- [ ] Phase 4: 撮影のキー (操作中のウィンドウを、キーで撮る)
+- [ ] Phase 5: 撮影の機能の拡張
 
 ## タスク詳細
 
@@ -37,7 +38,15 @@
 - [ ] Windows: 一覧にサムネイルを出す
 - [ ] 署名と公証 (macOS と Windows)
 
-### Phase 4: 撮影の機能の拡張
+### Phase 4: 撮影のキー
+
+- [x] 撮影のキーの設定 (設定ファイル `config.json`、アプリの入力欄)
+- [x] Windows と macOS: キーで、操作中のウィンドウを撮る (`tauri-plugin-global-shortcut`、`xcap`)
+- [x] Linux (GNOME 48 以降): GlobalShortcuts のポータルで、キーを受ける
+- [ ] Windows、macOS、GNOME 48 の実機での、キーの確認
+- [ ] Linux の X11 で、キーを使う
+
+### Phase 5: 撮影の機能の拡張
 
 - [ ] 全画面と範囲の撮影
 - [ ] 保存先とファイル名の設定
