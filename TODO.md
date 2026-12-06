@@ -31,7 +31,8 @@
 - [x] Windows: ウィンドウの一覧を出して、選ばせる
 - [x] CI に、Windows と macOS のビルドとテストの確認 (`check-os`) を追加
 - [x] 3 OS 向けのリリースのワークフロー (`release.yml`、`debug-build.yml`) の対応
-- [ ] `check-os` と、3 OS 向けのリリースのワークフローの動作の確認
+- [x] `check-os` の動作の確認 (Windows と macOS で、ビルドとテストが通る)
+- [ ] 3 OS 向けのリリースのワークフローの動作の確認 (手動の実行と、タグでのドラフトの作成)
 - [ ] Windows と macOS の実機での撮影の確認
 - [ ] Windows: 一覧にサムネイルを出す
 - [ ] 署名と公証 (macOS と Windows)
