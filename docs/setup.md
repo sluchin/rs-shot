@@ -47,6 +47,8 @@ npm run tauri:dev
 | `npm run doc` | ドキュメントの生成 (TypeDoc、`cargo doc`) |
 | `npm run check` | 整形の確認、静的解析、テスト (CI と同じ) |
 
+`tauri` クレート (`Cargo.lock`) と `@tauri-apps/api` (`package-lock.json`) は、主版と副版をそろえます (違うと `tauri build` が失敗します)。`cargo test` の `test_tauri_crate_and_npm_package_versions_match` が確かめるので、依存を更新するときは、両方を上げます。
+
 `npm run test:rust` と `npm run lint:rust` は、`dist/` を参照するので、先に `npm run build` を実行します。
 
 ## ディレクトリ構成
@@ -74,7 +76,7 @@ rs-shot/
 │   ├── src/capture.rs        保存先、ファイル名、保存 (OS に依存しない部分)
 │   ├── src/logging.rs        標準エラー出力とログファイルへの出力
 │   ├── src/commands/         フロントエンドのログを受けるコマンド
-│   ├── tests/                結合テスト (capture、config、hotkey、logging、model)
+│   ├── tests/                結合テスト (capture、config、hotkey、logging、model、session、tauri の版)
 │   ├── tests/unit/           単体テスト (非公開の関数を含む。src/ と同じ構成)
 │   ├── capabilities/         Tauri の権限設定
 │   └── build.rs              アプリ独自のコマンドの一覧
