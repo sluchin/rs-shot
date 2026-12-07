@@ -117,3 +117,12 @@ button.secondary {
   margin-left: 0.5rem;
   width: 10rem;
 }
+
+.startup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  border: none;
+  padding: 0;
+  font-size: 0.9rem;
+}

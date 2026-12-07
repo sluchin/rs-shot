@@ -41,11 +41,17 @@ image = { version = "0.25", default-features = false, features = ["png"] }
 [target.'cfg(any(windows, target_os = "macos"))'.dependencies]
 xcap = "0.9"
 
+# Windows: 画面のクリックでウィンドウを選ぶ (マウスのフック).
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_System_Threading"] }
+
 # Windows、macOS、Linux (X11): 撮影のキーを受ける.
 [target.'cfg(any(windows, target_os = "macos", target_os = "linux"))'.dependencies]
 tauri-plugin-global-shortcut = "2"
 # 常駐するので, 2 つ目を起動したら, 動いているほうのウィンドウを出す.
 tauri-plugin-single-instance = "2"
+# ログイン時の自動起動.
+tauri-plugin-autostart = "2"
 
 [dev-dependencies]
 tempfile = "3"

@@ -1,8 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { invoke } from "@tauri-apps/api/core";
-import App, { describe as describeStatus } from "@/App";
+import App, { describe as describeStatus, hotkeyFromEvent } from "@/App";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 
@@ -21,6 +27,7 @@ vi.mock("@tauri-apps/api/event", () => ({
 const mockedInvoke = vi.mocked(invoke);
 
 const HOTKEY = { hotkey: "Ctrl+Alt+S", systemManaged: false };
+const STARTUP = { autostart: false, startHidden: false };
 
 type Handler = (args?: unknown) => unknown;
 
@@ -28,6 +35,7 @@ type Handler = (args?: unknown) => unknown;
 function mockBackend(handlers: Record<string, Handler>): void {
   const all: Record<string, Handler> = {
     get_hotkey: () => HOTKEY,
+    get_startup: () => STARTUP,
     ...handlers,
   };
   mockedInvoke.mockImplementation(async (command, args) => {
@@ -248,6 +256,39 @@ describe("describe", () => {
   });
 });
 
+describe("hotkeyFromEvent", () => {
+  const base = {
+    ctrlKey: false,
+    altKey: false,
+    shiftKey: false,
+    metaKey: false,
+  };
+
+  it("正常系: 修飾キーとキーを, 表記にすること", () => {
+    expect(
+      hotkeyFromEvent({ ...base, code: "KeyS", ctrlKey: true, altKey: true }),
+    ).toBe("Ctrl+Alt+S");
+    expect(hotkeyFromEvent({ ...base, code: "Digit1", metaKey: true })).toBe(
+      "Super+1",
+    );
+    expect(hotkeyFromEvent({ ...base, code: "F12", shiftKey: true })).toBe(
+      "Shift+F12",
+    );
+    expect(hotkeyFromEvent({ ...base, code: "ArrowUp", altKey: true })).toBe(
+      "Alt+Up",
+    );
+  });
+
+  it("境界: 修飾キーだけ, 対応しないキー, 修飾キーなしの Tab は null", () => {
+    expect(hotkeyFromEvent({ ...base, code: "ControlLeft" })).toBeNull();
+    expect(hotkeyFromEvent({ ...base, code: "Escape" })).toBeNull();
+    expect(hotkeyFromEvent({ ...base, code: "Tab" })).toBeNull();
+    expect(hotkeyFromEvent({ ...base, code: "Tab", altKey: true })).toBe(
+      "Alt+Tab",
+    );
+  });
+});
+
 describe("App (撮影のキー)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -277,11 +318,15 @@ describe("App (撮影のキー)", () => {
     });
     render(<App />);
     const input = await screen.findByLabelText("撮影のキー");
-    await userEvent.clear(input);
-    await userEvent.type(input, "ctrl+shift+f9");
+    await userEvent.click(input);
+    fireEvent.keyDown(input, {
+      code: "F9",
+      ctrlKey: true,
+      shiftKey: true,
+    });
     await userEvent.click(screen.getByRole("button", { name: "設定" }));
     expect(mockedInvoke).toHaveBeenCalledWith("set_hotkey", {
-      hotkey: "ctrl+shift+f9",
+      hotkey: "Ctrl+Shift+F9",
     });
     await waitFor(() => expect(input).toHaveValue("Ctrl+Shift+F9"));
     expect(screen.getByRole("button", { name: "設定" })).toBeDisabled();
@@ -296,7 +341,8 @@ describe("App (撮影のキー)", () => {
     });
     render(<App />);
     const input = await screen.findByLabelText("撮影のキー");
-    await userEvent.type(input, "X");
+    await userEvent.click(input);
+    await userEvent.keyboard("{Control>}{Alt>}x{/Alt}{/Control}");
     await userEvent.click(screen.getByRole("button", { name: "設定" }));
     expect(
       await screen.findByText(
@@ -350,5 +396,74 @@ describe("App (撮影のキー)", () => {
     await waitFor(() => expect(events.callback).not.toBeNull());
     unmount();
     await waitFor(() => expect(events.unlisten).toHaveBeenCalled());
+  });
+});
+
+describe("App (起動の設定)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("正常系: 自動起動と, 隠して始める設定を, チェックボックスに出すこと", async () => {
+    mockBackend({
+      capture_mode: () => "native",
+      get_startup: () => ({ autostart: true, startHidden: false }),
+    });
+    render(<App />);
+    expect(await screen.findByLabelText("ログイン時に起動する")).toBeChecked();
+    expect(screen.getByLabelText("起動時にウィンドウを隠す")).not.toBeChecked();
+  });
+
+  it("正常系: チェックを替えると, 2 つの設定をまとめて保存すること", async () => {
+    mockBackend({ capture_mode: () => "native", set_startup: () => null });
+    render(<App />);
+    await userEvent.click(
+      await screen.findByLabelText("起動時にウィンドウを隠す"),
+    );
+    expect(mockedInvoke).toHaveBeenCalledWith("set_startup", {
+      autostart: false,
+      startHidden: true,
+    });
+    await waitFor(() =>
+      expect(screen.getByLabelText("起動時にウィンドウを隠す")).toBeChecked(),
+    );
+    await userEvent.click(screen.getByLabelText("ログイン時に起動する"));
+    expect(mockedInvoke).toHaveBeenCalledWith("set_startup", {
+      autostart: true,
+      startHidden: true,
+    });
+  });
+
+  it("異常系: 保存できなかったら, チェックを戻して, エラーを表示すること", async () => {
+    mockBackend({
+      capture_mode: () => "native",
+      set_startup: () => {
+        throw "Could not change the autostart";
+      },
+    });
+    render(<App />);
+    await userEvent.click(await screen.findByLabelText("ログイン時に起動する"));
+    expect(
+      await screen.findByText(
+        "撮れませんでした: Could not change the autostart",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("ログイン時に起動する")).not.toBeChecked();
+  });
+
+  it("異常系: 設定を取れなくても, 画面は使えること", async () => {
+    mockBackend({
+      capture_mode: () => "native",
+      get_startup: () => {
+        throw "no startup";
+      },
+    });
+    render(<App />);
+    expect(
+      await screen.findByRole("button", { name: "ウィンドウを撮る" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByLabelText("ログイン時に起動する"),
+    ).not.toBeInTheDocument();
   });
 });

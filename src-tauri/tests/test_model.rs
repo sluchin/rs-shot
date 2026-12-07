@@ -1,16 +1,11 @@
 //! `model` のテスト.
 
-use rs_shot::model::{CaptureMode, CaptureResult, HotkeyInfo, WindowInfo};
+use rs_shot::model::{CaptureMode, CaptureResult, HotkeyInfo, StartupSettings, WindowInfo};
 
-/// ウィンドウを選ぶ方法が, OS ごとに決まっていること (Windows だけが一覧).
+/// ウィンドウを選ぶ方法が, どの OS でも画面で選ぶ方法であること.
 #[test]
-fn test_capture_mode_current_depends_on_os() {
-    let expected = if cfg!(windows) {
-        CaptureMode::List
-    } else {
-        CaptureMode::Native
-    };
-    assert_eq!(CaptureMode::current(), expected);
+fn test_capture_mode_current_is_native() {
+    assert_eq!(CaptureMode::current(), CaptureMode::Native);
 }
 
 /// Windows だけが一覧で, ほかは OS の画面であること (どの OS でも確かめる).
@@ -69,5 +64,18 @@ fn test_hotkey_info_serializes_in_camel_case() {
     assert_eq!(
         serde_json::to_string(&info).unwrap(),
         r#"{"hotkey":"Ctrl+Alt+S","systemManaged":true}"#
+    );
+}
+
+/// 起動の設定が, キャメルケースの項目で渡ること.
+#[test]
+fn test_startup_settings_serializes_in_camel_case() {
+    let settings = StartupSettings {
+        autostart: true,
+        start_hidden: false,
+    };
+    assert_eq!(
+        serde_json::to_string(&settings).unwrap(),
+        r#"{"autostart":true,"startHidden":false}"#
     );
 }

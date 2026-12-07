@@ -15,7 +15,8 @@
         "title": "rs-shot",
         "width": 420,
         "height": 360,
-        "resizable": true
+        "resizable": true,
+        "visible": false
       }
     ],
     "security": {

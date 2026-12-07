@@ -5,6 +5,7 @@ export type {
   CaptureMode,
   FrontendLogEntry,
   HotkeyInfo,
+  StartupSettings,
   LogLevel,
   WindowInfo,
 } from "@/bindings";
@@ -47,6 +48,31 @@ export function getHotkey(): Promise<{
  */
 export function setHotkey(hotkey: string): Promise<string> {
   return commands.setHotkey(hotkey);
+}
+
+/**
+ * 起動に関する設定を返す.
+ *
+ * @returns ログイン時の自動起動 (OS に登録してあるか) と, 起動時にウィンドウを隠すか.
+ */
+export function getStartup(): Promise<{
+  autostart: boolean;
+  startHidden: boolean;
+}> {
+  return commands.getStartup();
+}
+
+/**
+ * 起動に関する設定を替えて, 保存する. 自動起動は, OS に登録 (または解除) する.
+ *
+ * @param autostart - ログイン時に, 自動で起動するか.
+ * @param startHidden - 起動したとき, ウィンドウを隠すか.
+ */
+export async function setStartup(
+  autostart: boolean,
+  startHidden: boolean,
+): Promise<void> {
+  await commands.setStartup(autostart, startHidden);
 }
 
 /** 撮影のキーで撮った結果. */

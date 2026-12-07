@@ -37,6 +37,34 @@ export const commands = {
 	 */
 	getHotkey: () => __TAURI_INVOKE<HotkeyInfo>("get_hotkey"),
 	/**
+	 *  起動に関する設定 (ログイン時の自動起動, 起動時にウィンドウを隠すか) を返します.
+	 * 
+	 *  # Arguments
+	 * 
+	 *  * `app` - アプリ.
+	 *  * `path` - 設定ファイルの場所.
+	 * 
+	 *  # Returns
+	 * 
+	 *  自動起動は, OS に登録してあるか (登録を調べられないときは, `false`). 隠すかは, 設定ファイルの値.
+	 */
+	getStartup: () => __TAURI_INVOKE<StartupSettings>("get_startup"),
+	/**
+	 *  起動に関する設定を替えて, 保存します. 自動起動は, OS に登録 (または解除) します.
+	 * 
+	 *  # Arguments
+	 * 
+	 *  * `app` - アプリ.
+	 *  * `path` - 設定ファイルの場所.
+	 *  * `autostart` - ログイン時に, 自動で起動するか.
+	 *  * `start_hidden` - 起動したとき, ウィンドウを隠すか.
+	 * 
+	 *  # Returns
+	 * 
+	 *  失敗したら, [`Err`] (表示用の文字列).
+	 */
+	setStartup: (autostart: boolean, startHidden: boolean) => __TAURI_INVOKE<null>("set_startup", { autostart, startHidden }),
+	/**
 	 *  撮影のキーを替えて, 設定ファイルに保存します (Windows, macOS, Linux の X11).
 	 * 
 	 *  # Arguments
@@ -127,6 +155,14 @@ export type LogLevel =
 "warn" | 
 /**  エラー. */
 "error";
+
+/**  起動に関する設定 (フロントエンドの画面に出す). */
+export type StartupSettings = {
+	/**  ログインしたとき, 自動で起動するか (OS に登録してあるか). */
+	autostart: boolean,
+	/**  起動したとき, ウィンドウを隠すか. */
+	startHidden: boolean,
+};
 
 /**  一覧から選べる, 撮る対象のウィンドウ. */
 export type WindowInfo = {

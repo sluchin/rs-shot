@@ -5,11 +5,14 @@ import {
   captureWindow,
   captureWindowById,
   getHotkey,
+  getStartup,
   listWindows,
   onCaptureResult,
   setHotkey,
+  setStartup,
   type CaptureMode,
   type HotkeyInfo,
+  type StartupSettings,
   type WindowInfo,
 } from "@/services/tauriApi";
 
@@ -34,8 +37,7 @@ export type CaptureStatus =
 /**
  * ウィンドウを選んで撮るボタンと, 結果を表示する画面.
  *
- * ウィンドウを選ぶ方法は OS によって違う. Linux と macOS は, OS が選ぶ画面を出す. Windows は, 標準の
- * 選ぶ画面が無いので, 撮れるウィンドウの一覧を出して選ばせる.
+ * ウィンドウは, 画面で選ぶ. Linux と macOS は OS が選ぶ画面を出し, Windows は画面のクリックで選ばせる.
  *
  * @returns 画面.
  */
@@ -43,6 +45,24 @@ export default function App(): ReactElement {
   const [mode, setMode] = useState<CaptureMode>("native");
   const [status, setStatus] = useState<CaptureStatus>({ kind: "idle" });
   const [hotkey, setHotkeyInfo] = useState<HotkeyInfo | null>(null);
+  const [startup, setStartupState] = useState<StartupSettings | null>(null);
+
+  useEffect(() => {
+    getStartup()
+      .then(setStartupState)
+      .catch((e) => log.error("get_startup failed", e));
+  }, []);
+
+  /** 起動の設定を替えて, 保存する. 失敗したら, 表示を戻して, エラーを出す. */
+  const changeStartup = async (next: StartupSettings): Promise<void> => {
+    try {
+      await setStartup(next.autostart, next.startHidden);
+      setStartupState(next);
+    } catch (e) {
+      log.error("set_startup failed", e);
+      setStatus({ kind: "error", message: String(e) });
+    }
+  };
 
   useEffect(() => {
     getHotkey()
@@ -115,6 +135,30 @@ export default function App(): ReactElement {
           onError={(message) => setStatus({ kind: "error", message })}
         />
       )}
+      {startup !== null && (
+        <fieldset className="startup">
+          <label>
+            <input
+              type="checkbox"
+              checked={startup.autostart}
+              onChange={(event) =>
+                changeStartup({ ...startup, autostart: event.target.checked })
+              }
+            />
+            ログイン時に起動する
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={startup.startHidden}
+              onChange={(event) =>
+                changeStartup({ ...startup, startHidden: event.target.checked })
+              }
+            />
+            起動時にウィンドウを隠す
+          </label>
+        </fieldset>
+      )}
       <button
         type="button"
         onClick={start}
@@ -136,6 +180,51 @@ export default function App(): ReactElement {
   );
 }
 
+const NAMED_KEYS: Record<string, string> = {
+  Space: "Space",
+  Enter: "Enter",
+  Tab: "Tab",
+  Home: "Home",
+  End: "End",
+  PageUp: "PageUp",
+  PageDown: "PageDown",
+  Insert: "Insert",
+  Delete: "Delete",
+  ArrowUp: "Up",
+  ArrowDown: "Down",
+  ArrowLeft: "Left",
+  ArrowRight: "Right",
+};
+
+/**
+ * キーを押したイベントから, 撮影のキーの表記 (`Ctrl+Alt+S`) を作る.
+ *
+ * @param event - キーを押したイベント.
+ * @returns 表記. 修飾キーだけ, 対応しないキー, 修飾キーなしの Tab は `null`.
+ */
+export function hotkeyFromEvent(
+  event: Pick<
+    KeyboardEvent,
+    "code" | "ctrlKey" | "altKey" | "shiftKey" | "metaKey"
+  >,
+): string | null {
+  const { code } = event;
+  const key =
+    /^Key([A-Z])$/.exec(code)?.[1] ??
+    /^Digit([0-9])$/.exec(code)?.[1] ??
+    (/^F([0-9]{1,2})$/.test(code) ? code : undefined) ??
+    NAMED_KEYS[code];
+  if (key === undefined) return null;
+  const modifiers = [
+    event.ctrlKey && "Ctrl",
+    event.altKey && "Alt",
+    event.shiftKey && "Shift",
+    event.metaKey && "Super",
+  ].filter((name): name is string => name !== false);
+  if (key === "Tab" && modifiers.length === 0) return null;
+  return [...modifiers, key].join("+");
+}
+
 /** {@link HotkeySetting} のプロパティ. */
 interface HotkeySettingProps {
   /** 撮影のキーの状態. */
@@ -149,7 +238,7 @@ interface HotkeySettingProps {
 /**
  * 撮影のキーの表示と, 設定.
  *
- * このキーを押すと, 操作中のウィンドウを撮る (Linux は, 撮るウィンドウを選ぶ画面を出す).
+ * 入力欄でキーを押すと, そのキーに設定する (修飾キーとの組み合わせ). このキーを押すと, 操作中のウィンドウを撮る (Linux は, 撮るウィンドウを選ぶ画面を出す).
  * Linux では, キーをデスクトップが決めるので, 表示だけをする.
  *
  * @param props - プロパティ.
@@ -187,8 +276,16 @@ function HotkeySetting({
         撮影のキー
         <input
           type="text"
+          readOnly
           value={draft}
-          onChange={(event) => setDraft(event.target.value)}
+          placeholder="ここでキーを押す"
+          onKeyDown={(event) => {
+            const pressed = hotkeyFromEvent(event);
+            // Tab で欄から出られるように, 修飾キーなしの Tab は受けない.
+            if (pressed === null) return;
+            event.preventDefault();
+            setDraft(pressed);
+          }}
         />
       </label>
       <button type="button" onClick={save} disabled={draft === info.hotkey}>

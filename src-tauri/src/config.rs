@@ -16,12 +16,18 @@ pub const DEFAULT_HOTKEY: &str = "Ctrl+Alt+S";
 pub struct Config {
     /// 撮影のキー (`Ctrl+Alt+S` の形).
     pub hotkey: String,
+    /// 起動したとき, ウィンドウを隠して, トレイに残るか.
+    pub start_hidden: bool,
+    /// ログインしたとき, 自動で起動するか (OS への登録は, アプリが別に行う. ここは, 設定の記録).
+    pub autostart: bool,
 }
 
 impl Default for Config {
     fn default() -> Self {
         Config {
             hotkey: DEFAULT_HOTKEY.to_string(),
+            start_hidden: false,
+            autostart: false,
         }
     }
 }
@@ -89,4 +95,23 @@ pub fn save_to(path: Option<&Path>, config: &Config) -> Result<(), String> {
     }
     let text = serde_json::to_string_pretty(config).map_err(|e| e.to_string())?;
     fs::write(path, text + "\n").map_err(|e| format!("Could not write {}: {e}", path.display()))
+}
+
+/// 設定ファイルを読んで, `change` で書き換えて, 書き戻します (ほかの項目は, そのまま残します).
+///
+/// ファイルが無い, または読めないときは, 既定の設定から書き換えます.
+///
+/// # Arguments
+///
+/// * `path` - 設定ファイルの場所. `None` なら, 書けないので [`Err`].
+/// * `change` - 設定を書き換える関数.
+///
+/// # Returns
+///
+/// 書き換えた設定. 書けなければ, [`Err`] (表示用の理由).
+pub fn update(path: Option<&Path>, change: impl FnOnce(&mut Config)) -> Result<Config, String> {
+    let (mut config, _) = load_from(path);
+    change(&mut config);
+    save_to(path, &config)?;
+    Ok(config)
 }

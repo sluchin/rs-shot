@@ -65,7 +65,7 @@ rs-shot/
 │   ├── src/platform.rs       OS ごとの違いを、1 つの形にそろえる
 │   ├── src/portal.rs         Linux: スクリーンショットのポータル (ashpd)
 │   ├── src/macos.rs          macOS: screencapture の呼び出し
-│   ├── src/window_list.rs    Windows: ウィンドウの一覧と撮影 (xcap)
+│   ├── src/window_list.rs    Windows: クリックで選ぶ (マウスのフック)、ウィンドウの撮影 (xcap)
 │   ├── src/focused.rs        Windows と macOS: 操作中のウィンドウの撮影 (xcap)
 │   ├── src/x11.rs            Linux (X11): 操作中のウィンドウの撮影 (x11rb)
 │   ├── src/session.rs        Linux: X11 か Wayland かの判定
@@ -88,17 +88,19 @@ rs-shot/
 
 | コマンド | 内容 |
 | :--- | :--- |
-| `capture_mode()` | ウィンドウを選ぶ方法を返す。`native` (OS が選ぶ画面を出す。Linux と macOS) か、`list` (アプリが一覧を出す。Windows) |
-| `capture_window()` | `native` の OS で、このアプリのウィンドウを隠して、OS の画面で撮るウィンドウを選ばせ、画像を保存する。保存したパスを返す (取り消したときは `null`) |
-| `list_windows()` | `list` の OS (Windows) で、撮れるウィンドウの一覧 (`id`、`title`、`appName`) を返す |
-| `capture_window_by_id(id)` | `list` の OS (Windows) で、指定したウィンドウを撮って、画像を保存する。保存したパスを返す |
+| `capture_mode()` | ウィンドウを選ぶ方法を返す。`native` (画面で選ぶ。どの OS でも現在はこれ) か、`list` (アプリが一覧を出す) |
+| `capture_window()` | このアプリのウィンドウを隠して、画面で撮るウィンドウを選ばせ (Windows は、クリックで選ぶ)、画像を保存する。保存したパスを返す (取り消したときは `null`) |
+| `list_windows()` | Windows で、撮れるウィンドウの一覧 (`id`、`title`、`appName`) を返す |
+| `capture_window_by_id(id)` | Windows で、指定したウィンドウを撮って、画像を保存する。保存したパスを返す |
 | `get_hotkey()` | 撮影のキーの状態 (`hotkey`、`systemManaged`) を返す。Linux の Wayland では、キーをデスクトップが決める (`systemManaged` が真) |
 | `set_hotkey(hotkey)` | Windows、macOS、Linux の X11 で、撮影のキーを替えて、設定ファイルに保存する。登録した、正規の表記を返す (登録できないときは、もとのキーに戻して、エラーを返す) |
+| `get_startup()` | 起動の設定 (`autostart`、`startHidden`) を返す。`autostart` は、OS に登録してあるか |
+| `set_startup(autostart, startHidden)` | 自動起動を OS に登録 (または解除) して、2 つの設定を `config.json` に保存する |
 | `log_frontend_message(entries)` | フロントエンドのログを、バックエンドのログへ記録する |
 
 新しいコマンドを足すときは、`#[tauri::command]` の後に `#[specta::specta]` を付けて、`src-tauri/src/lib.rs` の `specta_builder` の `collect_commands!` に登録します。そのあと `npm run bindings:generate` で `src/bindings.ts` を作り直し、`src-tauri/build.rs` の `COMMANDS` と `src-tauri/capabilities/default.json` に足します。作り直しや足し忘れがあると、`cargo test` の `test_specta_builder_bindings_up_to_date` か `test_capabilities_allow_every_command` が失敗します。
 
-常駐のため、ウィンドウを閉じると隠れるだけで、終了はトレイのメニューです (`tray.rs`。トレイを作れなかったときは、閉じると終了します)。2 つ目の起動は、`tauri-plugin-single-instance` が、動いているほうのウィンドウを出します。撮る間にウィンドウを隠す処理は、もともと隠れているときは、撮ったあとも隠したままにします。
+常駐のため、ウィンドウを閉じると隠れるだけで、終了はトレイのメニューです (`tray.rs`。トレイを作れなかったときは、閉じると終了します)。自動起動は `tauri-plugin-autostart` で、OS に登録します。ウィンドウは、隠した状態で作り (`tauri.conf.json` の `visible`)、起動の設定とトレイの有無で、`setup` が出すかを決めます。2 つ目の起動は、`tauri-plugin-single-instance` が、動いているほうのウィンドウを出します。撮る間にウィンドウを隠す処理は、もともと隠れているときは、撮ったあとも隠したままにします。
 
 撮影のキーで撮った結果は、イベント `capture-result` (`{ path, error }`) で、フロントエンドへ知らせます。
 

@@ -1,6 +1,6 @@
 //! `rs_shot::config` の結合テスト.
 
-use rs_shot::config::{load_from, save_to, Config, ConfigPath, DEFAULT_HOTKEY};
+use rs_shot::config::{load_from, save_to, update, Config, ConfigPath, DEFAULT_HOTKEY};
 use std::fs;
 
 /// 既定の設定が, 既定のキーを持つこと.
@@ -27,6 +27,8 @@ fn test_save_then_load_round_trips() {
     let path = dir.path().join("sub/config.json");
     let config = Config {
         hotkey: "Ctrl+Shift+F9".to_string(),
+        start_hidden: true,
+        autostart: true,
     };
     save_to(Some(&path), &config).unwrap();
     assert_eq!(load_from(Some(&path)), (config, None));
@@ -85,4 +87,23 @@ fn test_config_path_default_location() {
     if let Some(path) = path {
         assert!(path.ends_with("rsshot/config.json") || path.ends_with("rsshot\\config.json"));
     }
+}
+
+/// 設定の一部だけを書き換えても, ほかの項目が残ること. ファイルが無ければ, 既定から書き換えること.
+#[test]
+fn test_update_keeps_the_other_fields() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("config.json");
+    let first = update(Some(&path), |config| config.start_hidden = true).unwrap();
+    assert_eq!(first.hotkey, DEFAULT_HOTKEY);
+    assert!(first.start_hidden && !first.autostart);
+    let second = update(Some(&path), |config| config.hotkey = "Alt+F1".to_string()).unwrap();
+    assert!(second.start_hidden);
+    assert_eq!(load_from(Some(&path)), (second, None));
+}
+
+/// 場所が無いときは, 書き換えられないこと.
+#[test]
+fn test_update_fails_without_a_path() {
+    assert!(update(None, |_| {}).is_err());
 }

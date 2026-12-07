@@ -6,9 +6,11 @@ import {
   captureWindow,
   captureWindowById,
   getHotkey,
+  getStartup,
   listWindows,
   onCaptureResult,
   setHotkey,
+  setStartup,
   logFrontendMessage,
 } from "@/services/tauriApi";
 
@@ -74,6 +76,22 @@ describe("tauriApi", () => {
       payload: { path: "/p/a.png", error: null },
     });
     expect(callback).toHaveBeenCalledWith({ path: "/p/a.png", error: null });
+  });
+
+  it("正常系: getStartup は get_startup を呼び, 設定を返すこと", async () => {
+    const settings = { autostart: true, startHidden: false };
+    mockedInvoke.mockResolvedValue(settings);
+    await expect(getStartup()).resolves.toEqual(settings);
+    expect(mockedInvoke).toHaveBeenCalledWith("get_startup");
+  });
+
+  it("正常系: setStartup は 2 つの設定を渡すこと", async () => {
+    mockedInvoke.mockResolvedValue(null);
+    await expect(setStartup(true, false)).resolves.toBeUndefined();
+    expect(mockedInvoke).toHaveBeenCalledWith("set_startup", {
+      autostart: true,
+      startHidden: false,
+    });
   });
 
   it("正常系: captureWindowById は ID を渡して, 保存したパスを返すこと", async () => {

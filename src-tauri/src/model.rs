@@ -18,9 +18,9 @@ impl CaptureMode {
     ///
     /// # Returns
     ///
-    /// Windows は [`CaptureMode::List`]. それ以外は [`CaptureMode::Native`].
+    /// どの OS でも [`CaptureMode::Native`] (画面で選ぶ. Windows は, 画面のクリックで選ぶ).
     pub const fn current() -> Self {
-        Self::for_windows(cfg!(windows))
+        Self::for_windows(false)
     }
 
     /// OS が Windows かどうかから, ウィンドウを選ぶ方法を決めます (どの OS でもテストできるように, 分けている).
@@ -91,4 +91,14 @@ impl From<Result<Option<String>, String>> for CaptureResult {
             },
         }
     }
+}
+
+/// 起動に関する設定 (フロントエンドの画面に出す).
+#[derive(Serialize, Type, Debug, Clone, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct StartupSettings {
+    /// ログインしたとき, 自動で起動するか (OS に登録してあるか).
+    pub autostart: bool,
+    /// 起動したとき, ウィンドウを隠すか.
+    pub start_hidden: bool,
 }

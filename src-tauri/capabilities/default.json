@@ -8,6 +8,8 @@
     "allow-capture-mode",
     "allow-capture-window",
     "allow-get-hotkey",
+    "allow-get-startup",
+    "allow-set-startup",
     "allow-set-hotkey",
     "allow-list-windows",
     "allow-capture-window-by-id",

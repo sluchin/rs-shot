@@ -32,7 +32,7 @@ mod window_list;
 #[cfg(target_os = "linux")]
 mod x11;
 
-use model::{CaptureMode, HotkeyInfo, WindowInfo};
+use model::{CaptureMode, HotkeyInfo, StartupSettings, WindowInfo};
 use std::future::Future;
 use std::path::PathBuf;
 use std::time::Duration;
@@ -139,6 +139,68 @@ async fn capture_window(window: tauri::WebviewWindow) -> Result<Option<String>, 
     capture_native(&window).await
 }
 
+/// 起動に関する設定 (ログイン時の自動起動, 起動時にウィンドウを隠すか) を返します.
+///
+/// # Arguments
+///
+/// * `app` - アプリ.
+/// * `path` - 設定ファイルの場所.
+///
+/// # Returns
+///
+/// 自動起動は, OS に登録してあるか (登録を調べられないときは, `false`). 隠すかは, 設定ファイルの値.
+#[cfg(not(tarpaulin_include))]
+#[tauri::command]
+#[specta::specta]
+fn get_startup(
+    app: tauri::AppHandle,
+    path: tauri::State<'_, config::ConfigPath>,
+) -> StartupSettings {
+    use tauri_plugin_autostart::ManagerExt;
+    let (config, _) = config::load_from(path.0.as_deref());
+    StartupSettings {
+        autostart: app.autolaunch().is_enabled().unwrap_or(false),
+        start_hidden: config.start_hidden,
+    }
+}
+
+/// 起動に関する設定を替えて, 保存します. 自動起動は, OS に登録 (または解除) します.
+///
+/// # Arguments
+///
+/// * `app` - アプリ.
+/// * `path` - 設定ファイルの場所.
+/// * `autostart` - ログイン時に, 自動で起動するか.
+/// * `start_hidden` - 起動したとき, ウィンドウを隠すか.
+///
+/// # Returns
+///
+/// 失敗したら, [`Err`] (表示用の文字列).
+#[cfg(not(tarpaulin_include))]
+#[tauri::command]
+#[specta::specta]
+fn set_startup(
+    app: tauri::AppHandle,
+    path: tauri::State<'_, config::ConfigPath>,
+    autostart: bool,
+    start_hidden: bool,
+) -> Result<(), String> {
+    use tauri_plugin_autostart::ManagerExt;
+    let launcher = app.autolaunch();
+    let registered = if autostart {
+        launcher.enable()
+    } else {
+        launcher.disable()
+    };
+    registered.map_err(|e| format!("Could not change the autostart: {e}"))?;
+    config::update(path.0.as_deref(), |config| {
+        config.autostart = autostart;
+        config.start_hidden = start_hidden;
+    })
+    .map(|_| ())
+    .inspect_err(|e| log::error!("起動の設定を保存できない: {e}"))
+}
+
 /// 撮影のキーの状態を返します.
 ///
 /// # Arguments
@@ -212,12 +274,9 @@ fn set_hotkey_impl(
     let old = hotkey::Hotkey::parse(&current)?;
     shortcut::replace(app, &old, &new)?;
     let canonical = new.to_string();
-    let saved = config::save_to(
-        path.0.as_deref(),
-        &config::Config {
-            hotkey: canonical.clone(),
-        },
-    );
+    let saved = config::update(path.0.as_deref(), |config| {
+        config.hotkey = canonical.clone()
+    });
     if let Err(e) = saved {
         // 保存できないと, 次の起動で, もとのキーに戻る. 登録も, もとに戻す.
         shortcut::replace(app, &new, &old)?;
@@ -287,6 +346,8 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             capture_mode,
             capture_window,
             get_hotkey,
+            get_startup,
+            set_startup,
             set_hotkey,
             list_windows,
             capture_window_by_id,
@@ -309,6 +370,11 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             tray::show_main(app);
         }))
+        // ログイン時の自動起動.
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            None,
+        ))
         // 常駐: ウィンドウを閉じても終了せず, トレイに残る (トレイアイコンがあるとき).
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
@@ -332,6 +398,10 @@ pub fn run() {
                 hotkey.to_string(),
             )));
             tray::setup(app);
+            // ウィンドウは, 隠した状態で作ってある (tauri.conf.json). 隠して始める設定で, トレイがあるときだけ, 隠したままにする.
+            if !(config.start_hidden && tray::keeps_running()) {
+                tray::show_main(app.handle());
+            }
             shortcut::start(app.handle(), &hotkey);
             Ok(())
         })
