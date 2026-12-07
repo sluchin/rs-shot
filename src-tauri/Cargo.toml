@@ -29,7 +29,7 @@ tokio = { version = "1", features = ["time"] }
 # Linux: xdg-desktop-portal のスクリーンショットのポータルで, ウィンドウを選んで撮る.
 # 撮影のキーは, GlobalShortcuts のポータルで受ける (GNOME 48 以降).
 [target.'cfg(target_os = "linux")'.dependencies]
-ashpd = { version = "0.13", features = ["screenshot", "global_shortcuts"] }
+ashpd = { version = "0.14", features = ["screenshot", "global_shortcuts"] }
 futures-util = "0.3"
 url = "2"
 # X11 では, 操作中のウィンドウを直接撮る.
