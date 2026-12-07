@@ -41,9 +41,11 @@ image = { version = "0.25", default-features = false, features = ["png"] }
 [target.'cfg(any(windows, target_os = "macos"))'.dependencies]
 xcap = "0.9"
 
-# Windows: 画面のクリックでウィンドウを選ぶ (マウスのフック).
+# Windows: 一覧に出す, ウィンドウの縮小した画像 (サムネイル) を作る.
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_System_Threading"] }
+base64 = "0.22"
+image = { version = "0.25", default-features = false, features = ["png"] }
+
 
 # Windows、macOS、Linux (X11): 撮影のキーを受ける.
 [target.'cfg(any(windows, target_os = "macos", target_os = "linux"))'.dependencies]

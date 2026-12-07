@@ -13,7 +13,7 @@
 | Windows、macOS、Linux (X11) | 操作中のウィンドウを、そのまま撮る | アプリの `撮影のキー` の欄でキーを押して、`設定` を押す (既定は `Ctrl+Alt+S`) |
 | Linux (Wayland。GNOME 48 以降) | 撮るウィンドウを選ぶ画面を出す | 初回に、GNOME が確認の画面を出す。変えるときは、GNOME の設定の「キーボード」の「ショートカット」 |
 
-- キーは、`Ctrl+Alt+S` の形に書きます。修飾キーは `Ctrl`、`Alt` (macOS は Option)、`Shift`、`Super` (Windows キー、macOS は Command) で、`Shift` 以外を 1 つ以上付けます。キーは、英字、数字、`F1` から `F24`、`Space`、`Enter`、`Tab`、`Home`、`End`、`PageUp`、`PageDown`、`Insert`、`Delete`、矢印です。
+- キーは、`Ctrl+Alt+S` の形に書きます。修飾キーは `Ctrl`、`Alt` (macOS は Option)、`Shift`、`Super` (Windows キー、macOS は Command) で、`Shift` 以外を 1 つ以上付けます。キーは、英字、数字、`F1` から `F24`、`Space`、`Enter`、`Tab`、`Home`、`End`、`PageUp`、`PageDown`、`Insert`、`Delete`、矢印、記号のキーです。記号のキーは、キーの位置で決まるので、`Alt+@` (JIS 配列の `@` のキー) は、`Alt+BracketLeft` と表示します (US 配列では `[` のキーです)。他の記号は、`Minus`、`Equal`、`BracketRight`、`Semicolon`、`Quote`、`Comma`、`Period`、`Slash`、`Backslash`、`Backquote` です。
 - 設定は、設定ファイルに保存します (Linux は `~/.config/rsshot/config.json`、macOS は `~/Library/Application Support/rsshot/config.json`、Windows は `%APPDATA%\rsshot\config.json`)。
 - Linux の Wayland では、アプリが操作中のウィンドウを知れないので、キーを押すと、選ぶ画面を出します。GNOME 48 より前のバージョンでは、キーを使えません。ボタンで撮れます。X11 のセッションでは、Windows と同じに、操作中のウィンドウを直接撮れます。
 - ほかのアプリが同じキーを使っているときは、登録できません。別のキーに替えます。
@@ -32,7 +32,7 @@ rs-shot は、常駐するアプリです。ウィンドウを閉じても終了
 
 ### ボタンで撮る
 
-どの OS でも、`ウィンドウを撮る` を押したあと、画面で撮るウィンドウを選びます。
+Linux と macOS では、OS が撮るウィンドウを選ぶ画面を出します。Windows には標準の画面が無いので、アプリが撮れるウィンドウの一覧を、画像つきで出します。
 
 ### Linux と macOS
 
@@ -44,8 +44,8 @@ rs-shot は、常駐するアプリです。ウィンドウを閉じても終了
 
 ### Windows
 
-1. `ウィンドウを撮る` を押します。
-2. このアプリのウィンドウが隠れるので、撮るウィンドウを画面でクリックします。クリックは、そのウィンドウへ渡しません。右クリックで取り消します。最小化したウィンドウと、タイトルのないウィンドウは、選べません。
+1. `ウィンドウを選ぶ` を押します。
+2. 撮れるウィンドウの一覧が、縮小した画像 (サムネイル) つきで出るので、撮るウィンドウを選びます。一覧には、最小化したウィンドウ、タイトルのないウィンドウ、このアプリのウィンドウを出しません。
 3. 画像を保存します。
 
 画像は PNG で、ピクチャのディレクトリの `Screenshots` に、`rs-shot-YYYYMMDD-HHMMSS.png` の名前で保存します。同じ名前のファイルがあれば、`-1` などの番号を付けます。Linux では、ピクチャのディレクトリが `xdg-user-dirs` の設定に従います。
@@ -58,7 +58,7 @@ rs-shot は、常駐するアプリです。ウィンドウを閉じても終了
 | :--------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------- |
 | Linux (Wayland と X11) | [xdg-desktop-portal](https://flatpak.github.io/xdg-desktop-portal/) のスクリーンショットのポータル (Rust の [ashpd](https://crates.io/crates/ashpd)) | ポータルの実装 (`xdg-desktop-portal-gnome` など) |
 | macOS | 標準の `screencapture -i -w`。キーでは、`xcap` で、操作中のウィンドウを撮る | 初回に、「画面収録」の許可 |
-| Windows | マウスのフックで、クリックしたウィンドウを選び、[xcap](https://crates.io/crates/xcap) で撮る。キーでは、操作中のウィンドウを撮る | なし |
+| Windows | [xcap](https://crates.io/crates/xcap) で、ウィンドウの一覧と画像を取り、選んだウィンドウを撮る。キーでは、操作中のウィンドウを撮る | なし |
 
 - Linux の Wayland では、ほかのウィンドウの画像をアプリが直接は読めないので、ポータルに頼みます。撮影の画面の見た目と、ウィンドウを選べるかどうかは、デスクトップによって違います。
 - macOS では、初回の撮影のときに、「画面収録」の許可を求められます。許可したあと、アプリを開き直します。許可がないと、画像ができないので、「取り消しました」と表示します。

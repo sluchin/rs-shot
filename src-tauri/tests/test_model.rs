@@ -2,10 +2,15 @@
 
 use rs_shot::model::{CaptureMode, CaptureResult, HotkeyInfo, StartupSettings, WindowInfo};
 
-/// ウィンドウを選ぶ方法が, どの OS でも画面で選ぶ方法であること.
+/// ウィンドウを選ぶ方法が, OS ごとに決まっていること (Windows だけが一覧).
 #[test]
-fn test_capture_mode_current_is_native() {
-    assert_eq!(CaptureMode::current(), CaptureMode::Native);
+fn test_capture_mode_current_depends_on_os() {
+    let expected = if cfg!(windows) {
+        CaptureMode::List
+    } else {
+        CaptureMode::Native
+    };
+    assert_eq!(CaptureMode::current(), expected);
 }
 
 /// Windows だけが一覧で, ほかは OS の画面であること (どの OS でも確かめる).
@@ -30,10 +35,11 @@ fn test_model_serializes_for_the_frontend() {
         id: 7,
         title: "t".to_string(),
         app_name: "a".to_string(),
+        thumbnail: Some("data:image/png;base64,AA".to_string()),
     };
     assert_eq!(
         serde_json::to_string(&info).unwrap(),
-        r#"{"id":7,"title":"t","appName":"a"}"#
+        r#"{"id":7,"title":"t","appName":"a","thumbnail":"data:image/png;base64,AA"}"#
     );
 }
 

@@ -194,6 +194,17 @@ const NAMED_KEYS: Record<string, string> = {
   ArrowDown: "Down",
   ArrowLeft: "Left",
   ArrowRight: "Right",
+  Minus: "Minus",
+  Equal: "Equal",
+  BracketLeft: "BracketLeft",
+  BracketRight: "BracketRight",
+  Semicolon: "Semicolon",
+  Quote: "Quote",
+  Comma: "Comma",
+  Period: "Period",
+  Slash: "Slash",
+  Backslash: "Backslash",
+  Backquote: "Backquote",
 };
 
 /**
@@ -329,6 +340,17 @@ function WindowList({
                 className="window-item"
                 onClick={() => onSelect(window.id)}
               >
+                {window.thumbnail ? (
+                  <img
+                    className="window-thumbnail"
+                    src={window.thumbnail}
+                    alt=""
+                  />
+                ) : (
+                  <span className="window-thumbnail window-noimage">
+                    画像なし
+                  </span>
+                )}
                 <span className="window-title">{window.title}</span>
                 <span className="window-app">{window.appName}</span>
               </button>

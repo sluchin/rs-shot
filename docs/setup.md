@@ -65,7 +65,7 @@ rs-shot/
 │   ├── src/platform.rs       OS ごとの違いを、1 つの形にそろえる
 │   ├── src/portal.rs         Linux: スクリーンショットのポータル (ashpd)
 │   ├── src/macos.rs          macOS: screencapture の呼び出し
-│   ├── src/window_list.rs    Windows: クリックで選ぶ (マウスのフック)、ウィンドウの撮影 (xcap)
+│   ├── src/window_list.rs    Windows: ウィンドウの一覧、サムネイル、撮影 (xcap)
 │   ├── src/focused.rs        Windows と macOS: 操作中のウィンドウの撮影 (xcap)
 │   ├── src/x11.rs            Linux (X11): 操作中のウィンドウの撮影 (x11rb)
 │   ├── src/session.rs        Linux: X11 か Wayland かの判定
@@ -88,9 +88,9 @@ rs-shot/
 
 | コマンド | 内容 |
 | :--- | :--- |
-| `capture_mode()` | ウィンドウを選ぶ方法を返す。`native` (画面で選ぶ。どの OS でも現在はこれ) か、`list` (アプリが一覧を出す) |
-| `capture_window()` | このアプリのウィンドウを隠して、画面で撮るウィンドウを選ばせ (Windows は、クリックで選ぶ)、画像を保存する。保存したパスを返す (取り消したときは `null`) |
-| `list_windows()` | Windows で、撮れるウィンドウの一覧 (`id`、`title`、`appName`) を返す |
+| `capture_mode()` | ウィンドウを選ぶ方法を返す。`native` (OS が選ぶ画面を出す。Linux と macOS) か、`list` (アプリが一覧を出す。Windows) |
+| `capture_window()` | `native` の OS で、このアプリのウィンドウを隠して、OS の画面で撮るウィンドウを選ばせ、画像を保存する。保存したパスを返す (取り消したときは `null`) |
+| `list_windows()` | Windows で、撮れるウィンドウの一覧 (`id`、`title`、`appName`、`thumbnail`。縮小した画像の data URL) を返す |
 | `capture_window_by_id(id)` | Windows で、指定したウィンドウを撮って、画像を保存する。保存したパスを返す |
 | `get_hotkey()` | 撮影のキーの状態 (`hotkey`、`systemManaged`) を返す。Linux の Wayland では、キーをデスクトップが決める (`systemManaged` が真) |
 | `set_hotkey(hotkey)` | Windows、macOS、Linux の X11 で、撮影のキーを替えて、設定ファイルに保存する。登録した、正規の表記を返す (登録できないときは、もとのキーに戻して、エラーを返す) |

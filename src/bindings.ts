@@ -86,7 +86,7 @@ export const commands = {
 	 * 
 	 *  ウィンドウの一覧. この OS では使えないとき, または失敗したときは, [`Err`] (表示用の文字列).
 	 */
-	listWindows: () => __TAURI_INVOKE<WindowInfo[]>("list_windows"),
+	listWindows: () => __TAURI_INVOKE<WindowInfo_Serialize[]>("list_windows"),
 	/**
 	 *  指定したウィンドウを撮り, ピクチャの `Screenshots` に保存します (Windows).
 	 * 
@@ -165,12 +165,29 @@ export type StartupSettings = {
 };
 
 /**  一覧から選べる, 撮る対象のウィンドウ. */
-export type WindowInfo = {
+export type WindowInfo = WindowInfo_Serialize | WindowInfo_Deserialize;
+
+/**  一覧から選べる, 撮る対象のウィンドウ. */
+export type WindowInfo_Deserialize = {
 	/**  ウィンドウの ID (撮るときに指定する). */
 	id: number,
 	/**  ウィンドウのタイトル. */
 	title: string,
 	/**  ウィンドウを持つアプリの名前. */
 	appName: string,
+	/**  ウィンドウの縮小した画像 (PNG の data URL). 撮れなかったときは `None`. */
+	thumbnail?: string | null,
+};
+
+/**  一覧から選べる, 撮る対象のウィンドウ. */
+export type WindowInfo_Serialize = {
+	/**  ウィンドウの ID (撮るときに指定する). */
+	id: number,
+	/**  ウィンドウのタイトル. */
+	title: string,
+	/**  ウィンドウを持つアプリの名前. */
+	appName: string,
+	/**  ウィンドウの縮小した画像 (PNG の data URL). 撮れなかったときは `None`. */
+	thumbnail: string | null,
 };
 

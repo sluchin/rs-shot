@@ -42,7 +42,7 @@ describe("tauriApi", () => {
   });
 
   it("正常系: listWindows は list_windows を呼び, 一覧を返すこと", async () => {
-    const windows = [{ id: 1, title: "t", appName: "a" }];
+    const windows = [{ id: 1, title: "t", appName: "a", thumbnail: null }];
     mockedInvoke.mockResolvedValue(windows);
     await expect(listWindows()).resolves.toEqual(windows);
     expect(mockedInvoke).toHaveBeenCalledWith("list_windows");

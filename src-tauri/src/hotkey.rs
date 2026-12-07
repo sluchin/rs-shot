@@ -14,7 +14,7 @@ const MODIFIERS: [(&str, &str); 4] = [
 ];
 
 /// 名前のあるキーの, 正規の名前と, ポータルでの名前 (X11 のキーシンボル).
-const NAMED_KEYS: [(&str, &str); 13] = [
+const NAMED_KEYS: [(&str, &str); 24] = [
     ("Space", "space"),
     ("Enter", "Return"),
     ("Tab", "Tab"),
@@ -28,6 +28,35 @@ const NAMED_KEYS: [(&str, &str); 13] = [
     ("Down", "Down"),
     ("Left", "Left"),
     ("Right", "Right"),
+    ("Minus", "minus"),
+    ("Equal", "equal"),
+    ("BracketLeft", "bracketleft"),
+    ("BracketRight", "bracketright"),
+    ("Semicolon", "semicolon"),
+    ("Quote", "apostrophe"),
+    ("Comma", "comma"),
+    ("Period", "period"),
+    ("Slash", "slash"),
+    ("Backslash", "backslash"),
+    ("Backquote", "grave"),
+];
+
+/// 記号で書いたキーの, 正規の名前 (キーの位置で決まる. `@` `^` `:` は JIS 配列のキー).
+const SYMBOL_KEYS: [(&str, &str); 14] = [
+    ("-", "Minus"),
+    ("=", "Equal"),
+    ("[", "BracketLeft"),
+    ("]", "BracketRight"),
+    (";", "Semicolon"),
+    ("'", "Quote"),
+    (",", "Comma"),
+    (".", "Period"),
+    ("/", "Slash"),
+    ("\\", "Backslash"),
+    ("`", "Backquote"),
+    ("@", "BracketLeft"),
+    ("^", "Equal"),
+    (":", "Quote"),
 ];
 
 /// 撮影のキー.
@@ -50,7 +79,9 @@ impl Hotkey {
     ///
     /// 修飾キーは `Ctrl` (`Control`), `Alt` (`Option`), `Shift`, `Super` (`Meta`, `Cmd`, `Command`, `Win`).
     /// キーは, 英字, 数字, `F1` から `F24`, `Space`, `Enter`, `Tab`, `Home`, `End`, `PageUp`, `PageDown`,
-    /// `Insert`, `Delete`, `Up`, `Down`, `Left`, `Right` です (大文字と小文字は区別しない).
+    /// `Insert`, `Delete`, `Up`, `Down`, `Left`, `Right` と, 記号のキー (`Minus`, `Equal`, `BracketLeft`, `BracketRight`,
+    /// `Semicolon`, `Quote`, `Comma`, `Period`, `Slash`, `Backslash`, `Backquote`) です. 記号の文字 (`-` `=` `[` `]` `;` `'` `,` `.` `/` `\` と JIS 配列の `@` `^` `:`) でも書けます.
+    /// 英字は, 大文字と小文字を区別しません.
     /// 文字を打つだけのキーを奪わないよう, `Shift` 以外の修飾キーが, 1 つは要ります.
     ///
     /// # Arguments
@@ -152,6 +183,9 @@ fn normalize_key(key: &str) -> Option<String> {
     }
     if let Some(number) = lower.strip_prefix('f').and_then(|n| n.parse::<u8>().ok()) {
         return (1..=24).contains(&number).then(|| format!("F{number}"));
+    }
+    if let Some((_, name)) = SYMBOL_KEYS.iter().find(|(symbol, _)| *symbol == key) {
+        return Some((*name).to_string());
     }
     NAMED_KEYS
         .iter()

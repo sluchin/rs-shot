@@ -36,6 +36,15 @@ fn test_parse_accepts_the_keys() {
         ("Alt+left", "Alt+Left"),
         ("Alt+Right", "Alt+Right"),
         ("Alt+delete", "Alt+Delete"),
+        ("Alt+@", "Alt+BracketLeft"),
+        ("Alt+[", "Alt+BracketLeft"),
+        ("Alt+bracketright", "Alt+BracketRight"),
+        ("Alt+^", "Alt+Equal"),
+        ("Alt+:", "Alt+Quote"),
+        ("Ctrl+-", "Ctrl+Minus"),
+        ("Ctrl+\\", "Ctrl+Backslash"),
+        ("Ctrl+`", "Ctrl+Backquote"),
+        ("Ctrl+.", "Ctrl+Period"),
     ] {
         assert_eq!(Hotkey::parse(text).unwrap().to_string(), expected, "{text}");
     }
@@ -68,6 +77,9 @@ fn test_to_portal_trigger_uses_xdg_notation() {
         ("Ctrl+Alt+S", "CTRL+ALT+s"),
         ("Super+Shift+5", "SHIFT+LOGO+5"),
         ("Ctrl+F5", "CTRL+F5"),
+        ("Alt+@", "ALT+bracketleft"),
+        ("Ctrl+`", "CTRL+grave"),
+        ("Ctrl+'", "CTRL+apostrophe"),
         ("Ctrl+Space", "CTRL+space"),
         ("Ctrl+Enter", "CTRL+Return"),
         ("Ctrl+PageDown", "CTRL+Page_Down"),

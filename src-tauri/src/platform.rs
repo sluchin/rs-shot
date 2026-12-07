@@ -6,7 +6,7 @@
 //! | :--- | :--- |
 //! | Linux | xdg-desktop-portal のスクリーンショットのポータル |
 //! | macOS | 標準の `screencapture -i -w` |
-//! | Windows | 画面のウィンドウをクリックして選ぶ (マウスのフック. 右クリックで取り消し) |
+//! | Windows | `xcap` でウィンドウの一覧を取り, アプリの画面で選ばせる |
 
 use crate::model::WindowInfo;
 use std::path::{Path, PathBuf};
@@ -34,25 +34,14 @@ pub async fn pick_native() -> Result<Option<PathBuf>, String> {
     crate::macos::capture_window().await
 }
 
-/// 画面のウィンドウをクリックさせて撮り, 画像のパスを返します (Windows).
-///
-/// 左クリックしたウィンドウを撮ります. クリックは, そのウィンドウへ渡しません. 右クリックで取り消します.
+/// この OS には, 標準の選ぶ画面がありません (Windows). 一覧から選んで撮ります.
 ///
 /// # Returns
 ///
-/// 撮った画像のパス. 利用者が取り消したときは, `None`. 失敗したら, [`Err`].
+/// 常に [`Err`].
 #[cfg(windows)]
 pub async fn pick_native() -> Result<Option<PathBuf>, String> {
-    tauri::async_runtime::spawn_blocking(|| {
-        let Some((x, y)) = crate::window_list::wait_click()? else {
-            return Ok(None);
-        };
-        let dest = crate::capture::temp_path(&chrono::Local::now());
-        crate::window_list::capture_at(x, y, &dest)?;
-        Ok(Some(dest))
-    })
-    .await
-    .map_err(|e| e.to_string())?
+    Err("This OS has no native window picker. Use the window list.".to_string())
 }
 
 /// 撮れるウィンドウの一覧を返します (Windows).

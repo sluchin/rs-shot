@@ -18,9 +18,9 @@ impl CaptureMode {
     ///
     /// # Returns
     ///
-    /// どの OS でも [`CaptureMode::Native`] (画面で選ぶ. Windows は, 画面のクリックで選ぶ).
+    /// Windows は [`CaptureMode::List`]. それ以外は [`CaptureMode::Native`].
     pub const fn current() -> Self {
-        Self::for_windows(false)
+        Self::for_windows(cfg!(windows))
     }
 
     /// OS が Windows かどうかから, ウィンドウを選ぶ方法を決めます (どの OS でもテストできるように, 分けている).
@@ -51,6 +51,8 @@ pub struct WindowInfo {
     pub title: String,
     /// ウィンドウを持つアプリの名前.
     pub app_name: String,
+    /// ウィンドウの縮小した画像 (PNG の data URL). 撮れなかったときは `None`.
+    pub thumbnail: Option<String>,
 }
 
 /// 撮影のキーの状態 (フロントエンドの画面に出す).

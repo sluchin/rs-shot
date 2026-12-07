@@ -62,8 +62,13 @@ function mockList(windows: Handler, capture: Handler = () => ""): void {
 }
 
 const WINDOWS = [
-  { id: 11, title: "Document", appName: "editor.exe" },
-  { id: 22, title: "Browser", appName: "browser.exe" },
+  {
+    id: 11,
+    title: "Document",
+    appName: "editor.exe",
+    thumbnail: "data:image/png;base64,AA",
+  },
+  { id: 22, title: "Browser", appName: "browser.exe", thumbnail: null },
 ];
 
 describe("App (OS が選ぶ画面)", () => {
@@ -165,6 +170,12 @@ describe("App (アプリの一覧から選ぶ)", () => {
     expect(mockedInvoke).toHaveBeenCalledWith("list_windows");
     expect(await screen.findByText("Document")).toBeInTheDocument();
     expect(screen.getByText("browser.exe")).toBeInTheDocument();
+    // 画像があるウィンドウは画像を出し, ないウィンドウは「画像なし」を出す.
+    expect(document.querySelector("img.window-thumbnail")).toHaveAttribute(
+      "src",
+      "data:image/png;base64,AA",
+    );
+    expect(screen.getAllByText("画像なし")).toHaveLength(1);
     expect(screen.getByRole("status")).toHaveTextContent("一覧から選んで");
     expect(
       screen.getByRole("button", { name: "ウィンドウを選ぶ" }),
@@ -277,6 +288,9 @@ describe("hotkeyFromEvent", () => {
     expect(hotkeyFromEvent({ ...base, code: "ArrowUp", altKey: true })).toBe(
       "Alt+Up",
     );
+    expect(
+      hotkeyFromEvent({ ...base, code: "BracketLeft", altKey: true }),
+    ).toBe("Alt+BracketLeft");
   });
 
   it("境界: 修飾キーだけ, 対応しないキー, 修飾キーなしの Tab は null", () => {
