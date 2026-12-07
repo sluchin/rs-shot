@@ -14,7 +14,7 @@ path = "src/lib.rs"
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = [] }
+tauri = { version = "2", features = ["tray-icon"] }
 chrono = "0.4"
 dirs = "7"
 serde = { version = "1", features = ["derive"] }
@@ -44,6 +44,8 @@ xcap = "0.9"
 # Windows、macOS、Linux (X11): 撮影のキーを受ける.
 [target.'cfg(any(windows, target_os = "macos", target_os = "linux"))'.dependencies]
 tauri-plugin-global-shortcut = "2"
+# 常駐するので, 2 つ目を起動したら, 動いているほうのウィンドウを出す.
+tauri-plugin-single-instance = "2"
 
 [dev-dependencies]
 tempfile = "3"

@@ -69,6 +69,7 @@ rs-shot/
 │   ├── src/focused.rs        Windows と macOS: 操作中のウィンドウの撮影 (xcap)
 │   ├── src/x11.rs            Linux (X11): 操作中のウィンドウの撮影 (x11rb)
 │   ├── src/session.rs        Linux: X11 か Wayland かの判定
+│   ├── src/tray.rs           常駐: トレイアイコンと、ウィンドウの表示
 │   ├── src/shortcut.rs       撮影のキーの登録と、キーを押したときの処理
 │   ├── src/hotkey.rs         キーの表記 (`Ctrl+Alt+S`) の解釈
 │   ├── src/config.rs         設定ファイル (`config.json`) の読み書き
@@ -96,6 +97,8 @@ rs-shot/
 | `log_frontend_message(entries)` | フロントエンドのログを、バックエンドのログへ記録する |
 
 新しいコマンドを足すときは、`#[tauri::command]` の後に `#[specta::specta]` を付けて、`src-tauri/src/lib.rs` の `specta_builder` の `collect_commands!` に登録します。そのあと `npm run bindings:generate` で `src/bindings.ts` を作り直し、`src-tauri/build.rs` の `COMMANDS` と `src-tauri/capabilities/default.json` に足します。作り直しや足し忘れがあると、`cargo test` の `test_specta_builder_bindings_up_to_date` か `test_capabilities_allow_every_command` が失敗します。
+
+常駐のため、ウィンドウを閉じると隠れるだけで、終了はトレイのメニューです (`tray.rs`。トレイを作れなかったときは、閉じると終了します)。2 つ目の起動は、`tauri-plugin-single-instance` が、動いているほうのウィンドウを出します。撮る間にウィンドウを隠す処理は、もともと隠れているときは、撮ったあとも隠したままにします。
 
 撮影のキーで撮った結果は、イベント `capture-result` (`{ path, error }`) で、フロントエンドへ知らせます。
 

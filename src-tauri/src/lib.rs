@@ -25,6 +25,8 @@ mod portal;
 pub mod session;
 #[cfg(not(tarpaulin_include))]
 mod shortcut;
+#[cfg(not(tarpaulin_include))]
+mod tray;
 #[cfg(windows)]
 mod window_list;
 #[cfg(target_os = "linux")]
@@ -58,10 +60,16 @@ async fn with_window_hidden<T>(
     window: &tauri::WebviewWindow,
     task: impl Future<Output = T>,
 ) -> Result<T, String> {
-    window.hide().map_err(|e| e.to_string())?;
-    tokio::time::sleep(HIDE_DELAY).await;
+    // 常駐で, もともと隠れているときは, 撮ったあとも隠したままにする.
+    let was_visible = window.is_visible().map_err(|e| e.to_string())?;
+    if was_visible {
+        window.hide().map_err(|e| e.to_string())?;
+        tokio::time::sleep(HIDE_DELAY).await;
+    }
     let output = task.await;
-    window.show().map_err(|e| e.to_string())?;
+    if was_visible {
+        window.show().map_err(|e| e.to_string())?;
+    }
     Ok(output)
 }
 
@@ -297,6 +305,21 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
 pub fn run() {
     logging::init_logging();
     tauri::Builder::default()
+        // 常駐: 2 つ目の起動は, 動いているほうのウィンドウを出して, 終わる.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            tray::show_main(app);
+        }))
+        // 常駐: ウィンドウを閉じても終了せず, トレイに残る (トレイアイコンがあるとき).
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                if tray::keeps_running() {
+                    api.prevent_close();
+                    if let Err(e) = window.hide() {
+                        log::warn!("ウィンドウを隠せない: {e}");
+                    }
+                }
+            }
+        })
         .setup(|app| {
             let path = config::ConfigPath::default_location();
             let (config, error) = config::load_from(path.0.as_deref());
@@ -308,6 +331,7 @@ pub fn run() {
             app.manage(shortcut::HotkeyState(std::sync::Mutex::new(
                 hotkey.to_string(),
             )));
+            tray::setup(app);
             shortcut::start(app.handle(), &hotkey);
             Ok(())
         })
